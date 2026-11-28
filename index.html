@@ -11634,6 +11634,20 @@ XF.forEach(([ds,key,a,b])=>{ const S=G[ds]; if(!S){miss.push('X '+ds);return;} c
 if(miss.length) console.error('review patches missed', miss);
 window.__REVIEW_MISS=miss;
 })();
+// ===== No drawn schemes in practice items (28 Nov 2026) =====
+// Any practice item whose picture is a drawing made for this app, and not a real photo, is dropped: the cytology fields without a
+// photomicrograph, and the Quiz questions built on a drawn ECG strip, coagulation diagram or fracture diagram.
+// Anatomy keeps its other diagrams (Anatomy mode, and the anatomical figures inside theory). Loaded last, after the review patches.
+(function(){
+  if(typeof CYTO!=="undefined"&&typeof QIMG!=="undefined"){
+    for(let i=CYTO.length-1;i>=0;i--){ const c=CYTO[i]; if(!(c.img&&QIMG[c.img])) CYTO.splice(i,1); }
+    if(typeof BASIC_CYTO_IDS!=="undefined") for(let i=BASIC_CYTO_IDS.length-1;i>=0;i--) if(!CYTO.some(c=>c.id===BASIC_CYTO_IDS[i])) BASIC_CYTO_IDS.splice(i,1);
+  }
+  [typeof QUIZ!=="undefined"?QUIZ:null, typeof DRUGS!=="undefined"?DRUGS:null, typeof BASIC_QUIZ!=="undefined"?BASIC_QUIZ:null, typeof TECHQ!=="undefined"?TECHQ:null].forEach(S=>{
+    if(S) for(let i=S.length-1;i>=0;i--) if(S[i].fig) S.splice(i,1); });
+  // the crude whole-dog drawing (lymph nodes, vascular access sites): every Anatomy question that shows it goes too (user request, 28 Nov 2026)
+  if(typeof ANAT!=="undefined") for(let i=ANAT.length-1;i>=0;i--) if(ANAT[i].fig==="nodes"||ANAT[i].fig==="veins") ANAT.splice(i,1);
+})();
 // ===== TOOLS: daily review (spaced repetition), dose / CRI calculator, emergency sheet, quick reference, clinical English, saved items and notes =====
 // Loaded before app.js: only declarations here; everything that touches `store` or the DOM runs later, from render() and act().
 const TOOL_VIEWS=["tools","daily","calc","ref","phrases","saved","mock","proto","anes","vacc","breeds","snap","cells","dgame"];
@@ -13086,7 +13100,7 @@ function renderCyto(){
     <div class="section-label" style="margin-top:10px">${esc(it.q)}</div>
     ${opts}${fb}
   </div>
-  <p class="muted" style="font-size:12.5px;text-align:center">📷 fields are real photomicrographs from class notes or, where the caption credits it, from Wikimedia Commons. ✏️ fields are schematic drawings of typical morphology, used where the notes have no photo.</p>`;
+  <p class="muted" style="font-size:12.5px;text-align:center">The fields are real photomicrographs from class notes or, where the caption credits it, from Wikimedia Commons. Every field is a real photo: the drawn fields were removed.</p>`;
 }
 
 
