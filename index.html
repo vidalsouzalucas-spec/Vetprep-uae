@@ -11681,7 +11681,8 @@ const DY={items:[],pos:0,perm:null,answered:null,ok:0,n:0,active:false};
 function dailyNew(n,have){ if(n<=0) return []; const taken=new Set(have.map(x=>x.m+":"+x.i)), fresh=[], seen=[], keys=new Set(have.map(x=>mkey(MCQ[x.m].data()[x.i])));
   ["quiz","drugs","anat"].forEach(m=>{ MCQ[m].data().forEach((q,i)=>{ const k=mkey(q); if(taken.has(m+":"+i)||keys.has(k)) return; keys.add(k); (store[m].done[k]?seen:fresh).push({m:m,i:i}); }); });
   let pick=shuffle(fresh).slice(0,n); if(pick.length<n) pick=pick.concat(shuffle(seen).slice(0,n-pick.length)); return pick; }
-function dailyStart(){ if(srsSeed()) save(); const due=srsDue().slice(0,DAILY_N).map(x=>({m:x.m,i:x.i,due:true}));
+// all=true: every question that is due, in one session (the default session takes the oldest DAILY_N and tops up with new ones)
+function dailyStart(all){ if(srsSeed()) save(); const list=srsDue(), due=(all?list:list.slice(0,DAILY_N)).map(x=>({m:x.m,i:x.i,due:true}));
   const fill=dailyNew(DAILY_N-due.length,due).map(x=>({m:x.m,i:x.i,due:false}));
   DY.items=shuffle(due.concat(fill)); DY.pos=0; DY.perm=null; DY.answered=null; DY.ok=0; DY.n=0; DY.active=true; }
 function dailyDoneToday(){ return xs().daily.last===dayNum(); }
@@ -11695,15 +11696,15 @@ function renderDaily(){
   topbar("Daily review"); $("topprog").innerHTML="";
   if(!DY.active){ if(srsSeed()) save(); const all=srsList(), due=srsDue().length, t=dayNum(), st=dailyStreak();
     const fc=[1,2,3,4,5,6,7].map(k=>all.filter(x=>x.d===t+k).length);
-    $("main").innerHTML=`<div class="hero"><h2>Daily review</h2><p class="muted" style="margin:6px 0 0">One mixed session of ${DAILY_N} questions a day. Every question you get wrong, in any mode, comes back the next day, then after 3 days, then after 7. Answer it right each time and it leaves the list.</p></div>
+    $("main").innerHTML=`<div class="hero"><h2>Daily review</h2><p class="muted" style="margin:6px 0 0">A mixed session of ${DAILY_N} questions a day, or everything that is due in one go. Every question you get wrong, in any mode, comes back the next day, then after 3 days, then after 7. Answer it right each time and it leaves the list.</p></div>
       <div class="card c-tools"><div class="kpis"><div class="kpi"><b>${due}</b><small>due today</small></div><div class="kpi"><b>${all.length}</b><small>in spaced review</small></div><div class="kpi"><b>${st}</b><small>day streak</small></div></div>
-        <p class="muted" style="font-size:13.5px;margin:12px 0 0">${due>=DAILY_N?`Today's session is all review (${due} due; the oldest ${DAILY_N} first).`:due?`Today: ${due} due for review plus ${DAILY_N-due} new questions from Quiz, Drugs and Anatomy.`:`Nothing is due, so today's session is ${DAILY_N} new questions from Quiz, Drugs and Anatomy.`}${dailyDoneToday()?" You have already completed a session today.":""}</p>
-        <div class="actions"><button class="btn" data-act="dstart">${dailyDoneToday()?"Start another session":"Start today's session"}</button></div></div>
+        <p class="muted" style="font-size:13.5px;margin:12px 0 0">${due>DAILY_N?`${due} questions are due. You can review them all in one session, or take the oldest ${DAILY_N}. Answers are saved one by one, so a long session can be left and resumed: only what is still due comes back.`:due===DAILY_N?`Today's session is all review (${due} due).`:due?`Today: ${due} due for review plus ${DAILY_N-due} new questions from Quiz, Drugs and Anatomy.`:`Nothing is due, so today's session is ${DAILY_N} new questions from Quiz, Drugs and Anatomy.`}${dailyDoneToday()?" You have already completed a session today.":""}</p>
+        <div class="actions">${due>DAILY_N?`<button class="btn" data-act="dstart" data-all="1">Review all ${due} due</button><button class="btn ghost" data-act="dstart">Only the oldest ${DAILY_N}</button>`:`<button class="btn" data-act="dstart">${dailyDoneToday()?"Start another session":"Start today's session"}</button>`}</div></div>
       <div class="card"><h3>Coming up</h3><p class="muted" style="font-size:13px">Questions returning over the next 7 days.</p>${fc.map((n,k)=>barRow(k===0?"Tomorrow":"In "+(k+1)+" days", n, Math.max(1,...fc), "var(--mc,var(--teal))", String(n))).join("")}</div>`;
     return; }
   if(DY.pos>=DY.items.length){ const due=srsDue().length;
     $("main").innerHTML=`<div class="card c-tools done-banner"><div class="big">${DY.ok===DY.n?"🏆":"📅"}</div><h2>Session complete</h2><p class="muted">${DY.ok}/${DY.n} correct · ${dailyStreak()}-day streak. ${DY.n-DY.ok?`The ones you missed come back tomorrow.`:"Nothing new for tomorrow."}</p>
-      <div class="actions" style="justify-content:center"><button class="btn" data-act="dstart">${due?`Another session (${due} still due)`:"Another session (new questions)"}</button><button class="btn ghost" data-act="home">Home</button></div></div>`;
+      <div class="actions" style="justify-content:center">${due>DAILY_N?`<button class="btn" data-act="dstart" data-all="1">Review all ${due} still due</button><button class="btn ghost" data-act="dstart">${DAILY_N} more</button>`:`<button class="btn" data-act="dstart">${due?`Another session (${due} still due)`:"Another session (new questions)"}</button>`}<button class="btn ghost" data-act="home">Home</button></div></div>`;
     return; }
   const it=DY.items[DY.pos], M=MCQ[it.m], q=M.data()[it.i]; if(!DY.perm) DY.perm=shuffle(range(4));
   const p=Math.round(DY.pos/DY.items.length*100);
@@ -12087,7 +12088,7 @@ function toolsAct(a,d){
   if(extraToolsAct(a,d)) return;
   if(dgAct(a,d)) return;
   switch(a){
-    case "dstart": dailyStart(); window.scrollTo(0,0); render(); break;
+    case "dstart": dailyStart(d.all==="1"); window.scrollTo(0,0); render(); break;
     case "dans": dailyAnswer(+d.k); break;
     case "dnext": DY.pos++; DY.perm=null; DY.answered=null; if(DY.pos>=DY.items.length) dailyFinish(); window.scrollTo(0,0); render(); break;
     case "dquit": if(DY.n>=DAILY_N) dailyFinish(); DY.active=false; window.scrollTo(0,0); render(); break;
