@@ -12470,22 +12470,31 @@ function sndType(k){ return SOUND_TYPES.find(t=>t.k===k); }
 function sndClips(g){ return SOUND_CLIPS.filter(c=>g==="all"||c.g===g); }
 function sndStop(silent){ try{ if(SNP.src){ SNP.src.onended=null; SNP.src.stop(); } }catch(e){} try{ if(SNP.el){ SNP.el.pause(); } }catch(e){} SNP.src=null; SNP.el=null; const was=SNP.id; SNP.id=null; if(was&&!silent&&view==="sounds") render(); }
 function sndBytes(id){ const bin=atob(SOUND_DATA[id]), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return u; }
+// In the single-file build every recording is inline in SOUND_DATA. In the claude.ai artifact the recordings travel beside the page in sounds.json
+// (the page would otherwise be too large to publish) and are fetched once, when the tool is opened or on the first play.
+let SND_LOADING=null;
+function sndReady(){ return SOUND_CLIPS.every(c=>SOUND_DATA[c.id]); }
+function sndLoad(){ if(sndReady()) return Promise.resolve(); if(typeof fetch!=="function") return Promise.reject(new Error("no fetch"));
+  return SND_LOADING||(SND_LOADING=fetch("sounds.json").then(r=>{ if(!r.ok) throw new Error("http "+r.status); return r.json(); }).then(o=>{ Object.assign(SOUND_DATA,o); SND_LOADING=null; }).catch(e=>{ SND_LOADING=null; throw e; })); }
 function sndPlay(id){
   if(SNP.id===id){ sndStop(); return; }
   sndStop(true); SNS.msg=""; SNP.id=id; SNS.heard=true;
   const done=()=>{ if(SNP.id===id){ SNP.src=null; SNP.el=null; SNP.id=null; if(view==="sounds") render(); } };
-  const fail=()=>{ SNP.id=null; SNS.msg="This device could not play the recording."; if(view==="sounds") render(); };
-  const AC=window.AudioContext||window.webkitAudioContext;
-  if(AC){
-    try{
-      const C=SNP.ctx||(SNP.ctx=new AC()); if(C.state==="suspended"&&C.resume) C.resume();
-      const start=buf=>{ if(SNP.id!==id) return; const s=C.createBufferSource(); s.buffer=buf; s.connect(C.destination); s.onended=done; s.start(); SNP.src=s; };
-      if(SNP.buf[id]) start(SNP.buf[id]);
-      else { const p=C.decodeAudioData(sndBytes(id).buffer, b=>{ SNP.buf[id]=b; start(b); }, fail); if(p&&p.catch) p.catch(()=>{}); }
-    }catch(e){ fail(); }
-  } else if(typeof Audio!=="undefined"){
-    try{ const el=new Audio("data:audio/mpeg;base64,"+SOUND_DATA[id]); el.onended=done; el.onerror=fail; SNP.el=el; const p=el.play(); if(p&&p.catch) p.catch(fail); }catch(e){ fail(); }
-  } else fail();
+  const fail=msg=>{ if(SNP.id===id) SNP.id=null; SNS.msg=typeof msg==="string"?msg:"This device could not play the recording."; if(view==="sounds") render(); };
+  const AC=window.AudioContext||window.webkitAudioContext; let C=null;
+  if(AC){ try{ C=SNP.ctx||(SNP.ctx=new AC()); if(C.state==="suspended"&&C.resume) C.resume(); }catch(e){ C=null; } }   // unlocked here, inside the tap
+  const run=()=>{ if(SNP.id!==id) return;
+    if(C){
+      try{
+        const start=buf=>{ if(SNP.id!==id) return; const s=C.createBufferSource(); s.buffer=buf; s.connect(C.destination); s.onended=done; s.start(); SNP.src=s; };
+        if(SNP.buf[id]) start(SNP.buf[id]);
+        else { const p=C.decodeAudioData(sndBytes(id).buffer, b=>{ SNP.buf[id]=b; start(b); }, fail); if(p&&p.catch) p.catch(()=>{}); }
+      }catch(e){ fail(); }
+    } else if(typeof Audio!=="undefined"){
+      try{ const el=new Audio("data:audio/mpeg;base64,"+SOUND_DATA[id]); el.onended=done; el.onerror=fail; SNP.el=el; const p=el.play(); if(p&&p.catch) p.catch(fail); }catch(e){ fail(); }
+    } else fail(); };
+  if(SOUND_DATA[id]) run();
+  else { SNS.msg="Loading the recordings…"; sndLoad().then(()=>{ if(SNP.id!==id) return; SNS.msg=""; if(SOUND_DATA[id]){ run(); if(view==="sounds") render(); } else fail("This recording is missing."); }).catch(()=>fail("The recordings could not be loaded. Check the connection and try again.")); }
   render();
 }
 function sndTrace(c){ const n=c.env.length, W=300, H=46; return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:46px;display:block;margin-top:8px" aria-hidden="true">${c.env.map((v,i)=>{ const h=Math.max(1,v/100*(H-4)); return `<rect x="${(i*W/n).toFixed(2)}" y="${((H-h)/2).toFixed(1)}" width="${(W/n*0.8).toFixed(2)}" height="${h.toFixed(1)}" fill="var(--teal)"/>`; }).join("")}</svg><div class="muted" style="font-size:11.5px;margin-top:2px">Loudness of this recording over its ${c.d} seconds</div>`; }
@@ -12534,6 +12543,7 @@ function sndNext(){ const cs=sndClips(SNS.g); if(!cs.length){ SNS.cur=null; retu
   const c=SOUND_CLIPS.find(x=>x.id===SNS.cur), t=sndType(c.t), others=shuffle(SOUND_TYPES.filter(x=>x.g===c.g&&x.k!==c.t).map(x=>x.name)).slice(0,3);
   SNS.opts=shuffle([t.name].concat(others)); SNS.sel=null; SNS.heard=false; }
 function renderSounds(){
+  if(!sndReady()) sndLoad().catch(()=>{});
   topbar("Heart and lung sounds"); backTo("tools"); $("topprog").innerHTML="";
   const all=sndClips("all"), cs=sndClips(SNS.g), cnt=g=>sndClips(g).length, nsim=all.filter(c=>c.k==="sim").length, inG=x=>SNS.g==="all"||x.g===SNS.g;
   const head=`<div class="basictabs">${[["basics","📘 Basics"],["guide","📖 Sounds"],["quiz","🧠 Name it"]].map(x=>`<button class="${SNS.tab===x[0]?"on":""}" data-act="sndtab" data-s="${x[0]}">${x[1]}</button>`).join("")}</div>
