@@ -12361,6 +12361,8 @@ function dgStation(r,i,review){ if(review&&(r.pt[i]===null||r.pt[i]===undefined)
   return (i<10||i===14)? dgQHtml(r,i) : i===10? dgCaseHtml(r,review) : i===11? dgFlHtml(r) : i===12? dgLabHtml(r) : dgCyHtml(r); }
 
 // ---------- screens ----------
+// The arrow in the top bar: inside the challenge it steps back one screen (the view itself stays "dgame").
+function dgBackBtn(){ const b=$("topbar").querySelector('[data-act="home"]'); if(b) b.setAttribute("data-act","dgback"); }
 function dgOpen(ds){ const r=dgNew(ds); if(!r){ DGS.scr="home"; return; } DGS.date=ds; DGS.pos=dgPosOf(r); DGS.sel={}; DGS.flags={}; DGS.choice=null; DGS.input=""; DGS.copied="";
   if(r.done||DGS.pos>=dgLen(r)||ds!==dgToday()){ DGS.scr="result"; return; }
   DGS.scr="play"; const a=r.a.c; DGS.cstep= !a.sel? 0 : a.ddx===null? 2 : a.tx===null? 4 : 5; }
@@ -12382,7 +12384,7 @@ function renderDgame(){
   if(DGS.scr==="home"||DGS.scr==="history"){
     topbar("Daily challenge"); $("topprog").innerHTML=""; const r=dgRec(today), n=dgAnswered(r);
     const days= DGS.scr==="history"? Object.keys(D).sort().reverse() : range(8).map(k=>dgAdd(today,-k)).filter(ds=>dgNo(ds)>=1);
-    if(DGS.scr==="history") backTo("dgame");
+    if(DGS.scr==="history") dgBackBtn();
     $("main").innerHTML=(DGS.scr==="home"?`<div class="hero"><h2>Daily challenge #${dgNo(today)}</h2><p class="muted" style="margin:6px 0 0">${dgNice(today)}. One set a day, the same on every device: 10 questions, 1 clinical case, 1 fluid exercise, 1 lab panel, 1 cytology photo and 1 anesthesia question, for ${DG_MAX} points. Each answer is final and is saved as you go. It can only be played on its own day: a day you miss stays missed.</p></div>
       <div class="card c-tools">${dgStatsLine()}
         <div style="margin-top:12px">${dgSquares(r)}</div>
@@ -12395,10 +12397,10 @@ function renderDgame(){
     if(DGS.scr==="home") backTo("home");
     return; }
   const r=dgRec(DGS.date);
-  if(DGS.scr==="review"){ topbar("Review · #"+dgNo(r.d)); backTo("dgame"); $("topprog").innerHTML="";
-    $("main").innerHTML=`<div class="card c-tools"><div class="row space"><b>${dgNice(r.d)}</b><b>${dgPts(r)}/${dgMaxOf(r)}</b></div><div style="margin-top:8px">${dgSquares(r)}</div></div>`+(r.q? range(dgLen(r)).map(i=>dgStation(r,i,true)).join("") : `<div class="card"><p class="muted" style="margin:0">Only the score is kept for this day.</p></div>`)+`<div class="actions" style="justify-content:center"><button class="btn ghost" data-act="dghome">Back</button></div>`;
+  if(DGS.scr==="review"){ topbar("Review · #"+dgNo(r.d)); dgBackBtn(); $("topprog").innerHTML="";
+    $("main").innerHTML=`<div class="card c-tools"><div class="row space"><b>${dgNice(r.d)}</b><b>${dgPts(r)}/${dgMaxOf(r)}</b></div><div style="margin-top:8px">${dgSquares(r)}</div></div>`+(r.q? range(dgLen(r)).map(i=>dgStation(r,i,true)).join("") : `<div class="card"><p class="muted" style="margin:0">Only the score is kept for this day.</p></div>`)+`<div class="actions" style="justify-content:center"><button class="btn ghost" data-act="dgback">Back</button></div>`;
     return; }
-  if(DGS.scr==="result"){ topbar("Daily challenge #"+dgNo(r.d)); backTo("dgame"); $("topprog").innerHTML=""; const p=dgPts(r), mx=dgMaxOf(r), qs=r.pt.slice(0,10).reduce((a,x)=>a+(x||0),0);
+  if(DGS.scr==="result"){ topbar("Daily challenge #"+dgNo(r.d)); dgBackBtn(); $("topprog").innerHTML=""; const p=dgPts(r), mx=dgMaxOf(r), qs=r.pt.slice(0,10).reduce((a,x)=>a+(x||0),0);
     $("main").innerHTML=`<div class="card c-tools done-banner"><div class="big">${p===mx?"🏆":p/mx>=0.75?"🎯":p/mx>=0.5?"👍":"📚"}</div><h2>${p}/${mx}</h2><p class="muted" style="margin:4px 0 10px">${dgNice(r.d)}${r.done?"":" · left unfinished"} · ${dgStreak()}-day streak</p>
         <div style="display:flex;justify-content:center">${dgSquares(r)}</div>
         <div style="text-align:left;margin-top:14px">${[["Questions",qs,10],["Clinical case",r.pt[10]||0,3],["Fluid therapy",r.pt[11]||0,1],["Lab panel",r.pt[12]||0,2],["Cytology",r.pt[13]||0,1]].concat(dgLen(r)>14?[["Anesthesia",r.pt[14]||0,1]]:[]).map(x=>barRow(x[0],x[1],x[2],"var(--mc,var(--teal))",x[1]+"/"+x[2])).join("")}</div>
@@ -12408,7 +12410,7 @@ function renderDgame(){
       <div class="actions" style="justify-content:center"><button class="btn ghost" data-act="dghome">All days</button><button class="btn ghost" data-act="home">Home</button></div>`;
     return; }
   // play
-  topbar("Daily #"+dgNo(r.d)); backTo("dgame"); const i=DGS.pos, done=r.pt[i]!==null&&r.pt[i]!==undefined;
+  topbar("Daily #"+dgNo(r.d)); dgBackBtn(); const i=DGS.pos, done=r.pt[i]!==null&&r.pt[i]!==undefined;
   $("topprog").innerHTML=`<div class="c-tools"><div class="row space" style="font-size:12.5px;color:var(--muted);margin-top:6px"><span>${DG_LBL[i]} · step ${i+1} of ${dgLen(r)}</span><span><b style="color:var(--ink)">${dgPts(r)}</b> points</span></div><div style="margin-top:5px">${dgSquares(r,i)}</div></div>`;
   $("main").innerHTML=dgStation(r,i,false)+(done&&(i!==10||DGS.cstep===5)?`<div class="actions" style="justify-content:center"><button class="btn" data-act="dgnext">${dgPosOf(r)>=dgLen(r)?"See the result →":"Next →"}</button></div>`:"")+`<div class="actions" style="justify-content:center"><button class="btn ghost small" data-act="dghome">Leave and continue later</button></div>`;
   const inp=$("dg_ans"); if(inp&&!r.a.f){ inp.addEventListener("input",e=>{ DGS.input=e.target.value; }); inp.addEventListener("keydown",e=>{ if(e.key==="Enter") act("dgfcheck",{}); }); }
@@ -12420,8 +12422,9 @@ function dgAct(a,d){
     case "dgopen": dgOpen(d.d||dgToday()); window.scrollTo(0,0); render(); return true;
     case "dgenter": if(!(DGS.scr==="play"&&r&&!r.done)) DGS.scr="home"; go("dgame"); return true;
     case "dghome": DGS.scr="home"; window.scrollTo(0,0); render(); return true;
+    case "dgback": DGS.scr= DGS.scr==="review"&&(DGS.prev==="result"||DGS.prev==="history")? DGS.prev : "home"; DGS.prev=null; window.scrollTo(0,0); render(); return true;
     case "dghist": DGS.scr="history"; window.scrollTo(0,0); render(); return true;
-    case "dgreview": if(dgRec(d.d)&&(dgRec(d.d).done||d.d!==dgToday())){ DGS.date=d.d; DGS.scr="review"; window.scrollTo(0,0); render(); } return true;
+    case "dgreview": if(dgRec(d.d)&&(dgRec(d.d).done||d.d!==dgToday())){ DGS.prev=DGS.scr; DGS.date=d.d; DGS.scr="review"; window.scrollTo(0,0); render(); } return true;
     case "dgnext": if(r){ if(dgPosOf(r)>=dgLen(r)){ DGS.scr="result"; } else { DGS.pos=dgPosOf(r); if(DGS.pos===10) DGS.cstep=0; } window.scrollTo(0,0); render(); } return true;
     case "dgshare": if(r){ const txt=dgShareText(r); DGS.copied="Select the text below and copy it."; try{ navigator.clipboard.writeText(txt).then(()=>{ DGS.copied="Copied. Paste it wherever you like."; render(); },()=>{}); }catch(e){} render(); } return true;
     case "dgq": if(playing&&+d.i===DGS.pos&&(DGS.pos<10||DGS.pos===14)&&(DGS.pos===14?r.a.n:r.a.q[DGS.pos])===null){ const i=DGS.pos, oi=+d.oi, q=dgQ(i===14?r.n:r.q[i]), ok=oi===0; if(i===14) r.a.n=oi; else r.a.q[i]=oi;
