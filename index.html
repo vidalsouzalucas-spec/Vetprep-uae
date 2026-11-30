@@ -11684,7 +11684,7 @@ const CRYSTALS={intro:["A crystal forms when the urine holds more of a substance
   if(typeof CELL_CREDITS!=="undefined") CELL_CREDITS.push(["Leishmania amastigotes","CDC, Dr. Francis W. Chandler, public domain","Leishmania infantum in dog.jpg"]);
 })();
 // ===== Onboarding study plan (Tools) =====
-// Built on the three-month "New Doctor Onboarding Schedule" of Pure Life Veterinary Treatment (internal draft dated 28 November 2026), which Lucas photographed on his first day.
+// Built on the three-month onboarding schedule for new doctors that Lucas received from his clinic on his first day.
 // The "clinic" lines restate that schedule. The tasks and the study links are suggestions written for this app, not part of the clinic's document.
 // Weeks are counted from the start date and the clinic's own schedule says that timings may vary.
 const PLAN_START="2026-11-30";
@@ -12866,7 +12866,7 @@ function renderPlan(){
         ${op?`<div style="margin-top:10px"><p style="font-size:13.5px;line-height:1.5;margin:0 0 8px"><b>The clinic's schedule.</b> ${esc(p.clinic)}</p><p style="font-size:13.5px;line-height:1.5;margin:0 0 10px"><b>Aim.</b> ${esc(p.goal)}</p>
           <div class="section-label" style="margin:0 0 4px">At work</div><ul style="margin:0 0 12px 18px;padding:0;font-size:13.5px;line-height:1.5">${p.floor.map(x=>`<li style="margin-bottom:3px">${esc(x)}</li>`).join("")}</ul>
           <div class="section-label" style="margin:0 0 2px">In the app</div>${p.study.map(planLink).join("")}</div>`:""}</div>`; }).join("")+
-    `<p class="muted" style="font-size:12.5px;line-height:1.45;text-align:center">The stages and what the clinic expects in each come from the New Doctor Onboarding Schedule of Pure Life (draft of 28 November 2026). The tasks and the study links are suggestions made for this app. Dates are counted from 30 November and the clinic's schedule says that timings may vary.</p>`;
+    `<p class="muted" style="font-size:12.5px;line-height:1.45;text-align:center">The stages and what the clinic expects in each come from the clinic's onboarding schedule for new doctors. The tasks and the study links are suggestions made for this app. Dates are counted from 30 November and the clinic's schedule says that timings may vary.</p>`;
 }
 function planAct(a,d){ if(a==="planopen"){ PLS.open[d.s]=!PLS.open[d.s]; render(); return true; } return false; }
 // ===== APP LOGIC =====
