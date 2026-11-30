@@ -11683,6 +11683,102 @@ const CRYSTALS={intro:["A crystal forms when the urine holds more of a substance
   if(g&&g[2].indexOf("leishmania")<0){ const i=g[2].indexOf("real-trypanosoma"); g[2].splice(i<0?g[2].length:i+1,0,"leishmania"); g[1]="Parasites"; }
   if(typeof CELL_CREDITS!=="undefined") CELL_CREDITS.push(["Leishmania amastigotes","CDC, Dr. Francis W. Chandler, public domain","Leishmania infantum in dog.jpg"]);
 })();
+// ===== Onboarding study plan (Tools) =====
+// Built on the three-month "New Doctor Onboarding Schedule" of Pure Life Veterinary Treatment (internal draft dated 28 November 2026), which Lucas photographed on his first day.
+// The "clinic" lines restate that schedule. The tasks and the study links are suggestions written for this app, not part of the clinic's document.
+// Weeks are counted from the start date and the clinic's own schedule says that timings may vary.
+const PLAN_START="2026-11-30";
+const PLAN=[
+ {k:"w1", w:[1,1], when:"Month 1 · Week 1", title:"Clinic orientation",
+  clinic:"Get to know the pharmacy, the medications available, the equipment and the layout of the clinic. Join the daily rounds from the first day.",
+  goal:"By the end of the week you can find any drug on the shelf, say what it is for, and work out a dose from the concentration on its label.",
+  floor:["Photograph every shelf of the pharmacy and write your own list: trade name, active ingredient, concentration and route.",
+         "Ask where the controlled drugs are kept and how their register is filled in.",
+         "Find the emergency box, the oxygen, the suction and the emergency drug chart, and check what is in the box.",
+         "List the analyzers and rapid tests the clinic has: hematology, biochemistry, SNAP kits, urine strips, refractometer, stains.",
+         "Learn to set a rate on the infusion pump and the syringe pump, and to switch on and check the anesthetic machine and the monitor.",
+         "On rounds, write for each patient its problems, the plan for today and what is being monitored, and look up one thing each evening."],
+  study:[["topic","bk-drug-classes","The essential drugs","Class, main use and when not to use each one: the frame for the shelf you are photographing."],
+         ["topic","bk-drug-calc","Doses, routes and pharmacy rules","From mg/kg and the concentration on the label to the volume in the syringe."],
+         ["go","calc","Dose calculator","Check your own calculation against it, never the other way round."],
+         ["go","drugs","Drug Formulary","Questions on the drugs, to do a few every day this week."],
+         ["topic","pharm-analgesia","Analgesics, sedatives and anesthetic drugs","The drugs you will see drawn up every morning."],
+         ["topic","pharm-antimicrobials","Antimicrobials","What each one covers, before you see them prescribed."],
+         ["topic","law-medicines","Veterinary medicines in the UAE","Prescribing, antibiotics and reporting; confirm the details with the clinic."],
+         ["go","snap","SNAP tests","What each kit detects and how it is read."],
+         ["go","ref","Quick reference","Normal values to have at hand on rounds."],
+         ["go","phrases","Clinical English","The phrases of rounds and handover."]]},
+ {k:"w2", w:[2,4], when:"Month 1 · Weeks 2 to 4", title:"With the hospital team",
+  clinic:"Join the hospital team and gain experience in inpatient care, patient monitoring, diagnostic test requests, daily procedures and the hospital workflow.",
+  goal:"By the end of the month you can take over an inpatient for a shift: catheter, fluids, monitoring sheet, samples, and a reason for every test you request.",
+  floor:["Place intravenous catheters and take blood whenever there is a chance, and ask to be watched and corrected.",
+         "Work out the fluid rate of every patient yourself before you look at the sheet, and compare.",
+         "Fill in the monitoring sheets: temperature, pulse, respiration, pain score, urine output, food eaten.",
+         "Before you request a test, say what result would change the plan.",
+         "Read every blood result and every urinalysis of the ward before someone explains it to you.",
+         "Take part in the dressing changes: the clinic sees many wounds."],
+  study:[["topic","inpatient","Inpatient monitoring and nursing","What to record, how often, and which change needs a call."],
+         ["topic","bk-hospital","The hospitalized patient","The basic version of the same, with its cases."],
+         ["topic","procedures","Basic procedures","Samples, injections, catheters and tubes, step by step."],
+         ["topic","fluids","Fluid therapy: principles and formulas","Deficit, maintenance and losses."],
+         ["go","fluids","Fluid Therapy exercises","Worked calculations until the method is automatic."],
+         ["topic","bk-lab","Basic lab interpretation","Reading a hemogram and a biochemistry panel in order."],
+         ["go","lab","Lab Interpreter","Panels to interpret, with the pattern behind each."],
+         ["topic","urinalysis-cyto","Urinalysis and cytology essentials","With the crystals in Quick reference, for every urine you run."],
+         ["go","cells","Blood cells","The smear you will be asked to look at."],
+         ["topic","wound-clinic","Wound care in daily practice","First visit, dressing changes and the wound that does not heal."],
+         ["topic","pain-plans","Pain management in practice","Scoring pain and choosing the plan."],
+         ["go","proto","Emergency protocols","CPR, the blocked cat and the others, before you need them."],
+         ["quiz","Hospital Care & Fluids","Questions: hospital care and fluids",""],
+         ["quiz","Laboratory","Questions: laboratory",""],
+         ["quiz","Clinical Skills","Questions: clinical skills",""]]},
+ {k:"m2", w:[5,8], when:"Month 2 · Weeks 5 to 8", title:"Clinical shadowing",
+  clinic:"Spend two weeks with each of two doctors in turn. Observe their working styles, areas of expertise and approaches to case management as you develop your own.",
+  goal:"By the end of the month you can predict, for the common consultations, the questions, the examination and the first tests before the doctor does them.",
+  floor:["Before each consultation, write the problem list, three differentials and the first tests you would run, then compare with what the doctor does.",
+         "Ask one 'why' about each case, after the client has left.",
+         "Note each doctor's own protocols for vaccines, parasite control, sedation and antibiotics, and ask about the points where they differ.",
+         "Keep a case log of two cases a day: patient, problem, diagnosis, treatment and outcome.",
+         "Listen to how each doctor explains a diagnosis and a cost to the owner, and keep the phrases that work."],
+  study:[["topic","bk-presentations","Common presentations: the first ten minutes","The frame for every consultation you watch."],
+         ["topic","gi-approach","Vomiting and diarrhea","The most common reason for a visit."],
+         ["topic","derm","Dermatology","Itch, infections, parasites and otitis."],
+         ["topic","renal-uti-stones","Urinary infections, stones and FLUTD","Most of the clinic's patients are cats."],
+         ["topic","renal-aki-ckd","Kidney injury and chronic kidney disease","The old cat with weight loss and thirst."],
+         ["topic","endo-thyroid","Thyroid disease","Hyperthyroidism in the cat."],
+         ["topic","cardio-feline","Feline cardiomyopathies","The cat with a murmur or with breathing effort."],
+         ["topic","inf-feline-viral","Panleukopenia, FeLV and FIV","What the SNAP result means for the cat in front of you."],
+         ["topic","inf-resp-complex","Kennel cough and the feline upper respiratory complex","The sneezing kitten."],
+         ["topic","pb-pupd","Polyuria and polydipsia","A problem-based topic; the others are next to it."],
+         ["go","lungpat","Lung patterns","For every thoracic radiograph you are shown."],
+         ["go","sounds","Heart and lung sounds","To put a name to what you hear in the consulting room."],
+         ["go","cases","Clinical Cases","Cases to work through in the order of a real consultation."],
+         ["go","cyto","Cytology Lab","Ears, skin and lumps: the slides of the consulting room."],
+         ["topic","comm-records","Consultations, records, consent and euthanasia","How a consultation is structured and written up."]]},
+ {k:"m3", w:[9,12], when:"Month 3 · Weeks 9 to 12", title:"Gradual clinical integration",
+  clinic:"Begin with basic consultations, vaccinations and preventive medicine. Take on greater clinical responsibility and work more independently as your progress and confidence allow.",
+  goal:"By the end of the month you can run a vaccination or preventive consultation from the greeting to the record, and you know when to stop and ask.",
+  floor:["Learn the clinic's vaccine brands and its schedule for puppies, kittens and adults, and the products it uses against worms, fleas and ticks.",
+         "Ask how rabies vaccination, microchips and registration are handled locally, and write it down.",
+         "Run the whole consultation: history, full examination, decision, injection, record and the explanation to the owner.",
+         "Prepare your talks on neutering, diet and weight, and parasite control, and try them on a colleague first.",
+         "Agree with your supervisor which findings mean that you call a doctor before the client leaves."],
+  study:[["topic","vacc-practice","Vaccination in practice","The consultation, the products and the schedules."],
+         ["go","vacc","Vaccination schedules","The calendar by age, with the reminders."],
+         ["topic","preventive","Preventive healthcare","Vaccination, parasite control, neutering and wellness."],
+         ["topic","para-worms","Worms of dogs and cats","What each dewormer is for."],
+         ["topic","para-ecto","Fleas, ticks and mites","The biology behind the product you recommend."],
+         ["topic","inf-rabies-tetanus","Rabies in depth","The disease behind the most regulated vaccine."],
+         ["topic","nutrition","Clinical nutrition","Body condition, obesity and therapeutic diets."],
+         ["topic","exam-vitals","Physical examination and vital signs","The full examination that every vaccine visit includes."],
+         ["go","breeds","Breeds","To recognize the patient and its predispositions."],
+         ["topic","derm-ears-alopecia","Otitis and alopecia","What owners mention at the vaccine visit."],
+         ["topic","bk-rescue","Rescued animals, zoonoses and hygiene","The first visit of an adopted or found animal."],
+         ["quiz","Nutrition/Preventive","Questions: nutrition and preventive care",""],
+         ["quiz","Infectious","Questions: infectious disease",""],
+         ["go","mock","Mock exam","One timed paper a week from now on."]]},
+];
+const PLAN_DAILY=["The daily challenge and the daily review, about twenty minutes together.","Once a week, the session with all the mistakes in Review mistakes."];
 // ===== No drawn schemes in practice items (28 Nov 2026) =====
 // Any practice item whose picture is a drawing made for this app, and not a real photo, is dropped: the cytology fields without a
 // photomicrograph, and the Quiz questions built on a drawn ECG strip, coagulation diagram or fracture diagram.
@@ -11699,7 +11795,7 @@ const CRYSTALS={intro:["A crystal forms when the urine holds more of a substance
 })();
 // ===== TOOLS: daily review (spaced repetition), dose / CRI calculator, emergency sheet, quick reference, clinical English, saved items and notes =====
 // Loaded before app.js: only declarations here; everything that touches `store` or the DOM runs later, from render() and act().
-const TOOL_VIEWS=["tools","daily","calc","ref","phrases","saved","mock","proto","anes","vacc","breeds","snap","cells","dgame","sounds","lungpat","revall"];
+const TOOL_VIEWS=["tools","daily","calc","ref","phrases","saved","mock","proto","anes","vacc","breeds","snap","cells","dgame","sounds","lungpat","revall","plan"];
 const SRS_INT=[1,3,7], DAILY_N=20, SRS_MODES=["quiz","drugs","anat","basic"];
 function dayNum(){ const d=new Date(); return Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/864e5); }
 function freshX(){ return {srs:{},daily:{last:0,streak:0},marks:{},notes:{},mock:[],br:{},brt:0,dg:{}}; }
@@ -12183,7 +12279,7 @@ function extraToolsAct(a,d){
 
 // ---------- tools hub ----------
 // ---- the tools hub; the order of the cards can be arranged by the user (kept in store.x.tord, so it follows the sync) ----
-const TOOL_LIST=[["dgame", "🎲", "Daily challenge"], ["daily", "📅", "Daily review"], ["mock", "🎓", "Mock exam"], ["proto", "🚑", "Emergency protocols"], ["anes", "😴", "Anesthesia protocols"], ["calc", "🧮", "Dose calculator"], ["vacc", "💉", "Vaccination schedules"], ["snap", "🧪", "SNAP tests"], ["sounds", "🩺", "Heart and lung sounds"], ["lungpat", "🫁", "Lung patterns"], ["cells", "🩸", "Blood cells"], ["breeds", "🐕", "Breeds"], ["ref", "📋", "Quick reference"], ["phrases", "💬", "Clinical English"], ["saved", "⭐", "Saved & notes"]];
+const TOOL_LIST=[["plan", "🗓️", "Onboarding plan"], ["dgame", "🎲", "Daily challenge"], ["daily", "📅", "Daily review"], ["mock", "🎓", "Mock exam"], ["proto", "🚑", "Emergency protocols"], ["anes", "😴", "Anesthesia protocols"], ["calc", "🧮", "Dose calculator"], ["vacc", "💉", "Vaccination schedules"], ["snap", "🧪", "SNAP tests"], ["sounds", "🩺", "Heart and lung sounds"], ["lungpat", "🫁", "Lung patterns"], ["cells", "🩸", "Blood cells"], ["breeds", "🐕", "Breeds"], ["ref", "📋", "Quick reference"], ["phrases", "💬", "Clinical English"], ["saved", "⭐", "Saved & notes"]];
 const TLS={edit:false};
 function toolOrder(){ const ids=TOOL_LIST.map(t=>t[0]), sv=((xs().tord||{}).o||[]).filter(id=>ids.indexOf(id)>=0); return sv.concat(ids.filter(id=>sv.indexOf(id)<0)); }
 function toolMove(id,dir){ const o=toolOrder(), i=o.indexOf(id), j= dir==="top"?0 : i+(dir==="up"?-1:1); if(i<0||j<0||j>=o.length||i===j) return; o.splice(i,1); o.splice(j,0,id); xs().tord={o:o,u:Date.now()}; save(); }
@@ -12191,6 +12287,7 @@ function renderTools(){
   topbar("Tools"); $("topprog").innerHTML="";
   const X=xs(), nSaved=Object.keys(X.marks).filter(k=>X.marks[k]>0).length, nNotes=THEORY.filter(t=>noteOf(t.id).trim()).length;
   const CARD={
+    plan:()=>{ const wk=planWeek(), c=PLAN.find(p=>wk>=p.w[0]&&wk<=p.w[1]); return `<button class="mode c-tools" data-act="go" data-v="plan"><div class="ic">🗓️</div><div class="t"><b>Onboarding plan</b><span>${c?`Week ${wk}: ${esc(c.title.toLowerCase())}. What to do at work and what to study here`:"Your first three months at the clinic: what to do at work and what to study here in each stage"}</span></div></button>`; },
     dgame:()=>dgCard(), daily:()=>dailyCard(), mock:()=>mockCard(),
     proto:()=>`<button class="mode c-tools" data-act="go" data-v="proto"><div class="ic">🚑</div><div class="t"><b>Emergency protocols</b><span>${PROTO.length} step-by-step guides: CPR, blocked cat, GDV, seizures, breathing, poisoning, heat</span></div></button>`,
     anes:()=>`<button class="mode c-tools" data-act="go" data-v="anes"><div class="ic">😴</div><div class="t"><b>Anesthesia protocols</b><span>${ANES.length} plans by patient: routine dog and cat, brachycephalic, cardiac, cesarean, emergencies, problems during anesthesia</span></div></button>`,
@@ -12213,12 +12310,12 @@ function renderTools(){
     <div class="hero"><div class="row space" style="gap:8px;align-items:flex-start"><div><h2>Tools</h2><p class="muted" style="margin:6px 0 0">${TLS.edit?"Move each tool with the arrows. The order is saved as you go.":"For studying every day and for looking things up at work."}</p></div>${TLS.edit?"":`<button class="btn ghost small" data-act="tedit" data-s="1" style="white-space:nowrap">↕ Arrange</button>`}</div></div>
     ${body}`;
 }
-function renderTool(v){ if(v==="revall") return renderRevAll(); if(v==="mock") return renderMock(); if(v==="proto") return renderProto(); if(v==="anes") return renderAnes(); if(v==="vacc") return renderVacc(); if(v==="breeds") return renderBreeds(); if(v==="dgame") return renderDgame(); if(v==="sounds") return renderSounds(); if(v==="lungpat") return renderLungpat(); if(v==="snap") return renderSnap(); if(v==="cells") return renderCells(); if(v==="tools") renderTools(); else if(v==="daily") renderDaily(); else if(v==="calc") renderCalc(); else if(v==="ref") renderRef(); else if(v==="phrases") renderPhrases(); else if(v==="saved") renderSaved(); }
+function renderTool(v){ if(v==="revall") return renderRevAll(); if(v==="plan") return renderPlan(); if(v==="mock") return renderMock(); if(v==="proto") return renderProto(); if(v==="anes") return renderAnes(); if(v==="vacc") return renderVacc(); if(v==="breeds") return renderBreeds(); if(v==="dgame") return renderDgame(); if(v==="sounds") return renderSounds(); if(v==="lungpat") return renderLungpat(); if(v==="snap") return renderSnap(); if(v==="cells") return renderCells(); if(v==="tools") renderTools(); else if(v==="daily") renderDaily(); else if(v==="calc") renderCalc(); else if(v==="ref") renderRef(); else if(v==="phrases") renderPhrases(); else if(v==="saved") renderSaved(); }
 function toolsAct(a,d){
   if(breedsAct(a,d)) return;
   if(extraToolsAct(a,d)) return;
   if(dgAct(a,d)) return;
-  if(sndAct(a,d)) return; if(lpAct(a,d)) return;
+  if(sndAct(a,d)) return; if(lpAct(a,d)) return; if(planAct(a,d)) return;
   switch(a){
     case "dstart": dailyStart(d.all==="1"); window.scrollTo(0,0); render(); break;
     case "dans": dailyAnswer(+d.k); break;
@@ -12752,6 +12849,26 @@ function lpAct(a,d){
   if(a==="lpqnext"){ if(LPQ.scr==="q"&&LPQ.sel!==null){ LPQ.pos++; LPQ.sel=null; LPQ.perm=shuffle([0,1,2,3]); if(LPQ.pos>=LPQ.list.length) LPQ.scr="end"; window.scrollTo(0,0); render(); } return true; }
   return false;
 }
+// ===== ONBOARDING STUDY PLAN (Tools): the clinic's three-month schedule with what to do on the floor and what to study in the app =====
+const PLS={open:null};
+function planWeek(){ const a=new Date(PLAN_START+"T00:00:00"), n=Math.floor((Date.now()-a.getTime())/864e5); return n<0?0:Math.floor(n/7)+1; }
+function planDates(w){ const a=new Date(PLAN_START+"T00:00:00"), f=d=>d.toLocaleDateString("en-GB",{day:"numeric",month:"short"}); const s=new Date(a.getTime()+(w[0]-1)*7*864e5), e=new Date(a.getTime()+(w[1]*7-1)*864e5); return f(s)+" to "+f(e); }
+function planLink(x){ const ic=x[0]==="topic"?"📖":x[0]==="quiz"?"📝":"🧰";
+  const attr= x[0]==="topic"? `data-act="topic" data-id="${x[1]}" data-ret="plan"` : x[0]==="quiz"? `data-act="mpractice" data-m="quiz" data-c="${esc(x[1])}" data-tab=""` : `data-act="go" data-v="${x[1]}"`;
+  return `<div style="padding:7px 0;border-top:1px solid var(--line)"><button class="btn ghost small" ${attr} style="text-align:left;white-space:normal;line-height:1.35">${ic} ${esc(x[2])}</button>${x[3]?`<div class="muted" style="font-size:12.5px;line-height:1.4;margin:4px 2px 0">${esc(x[3])}</div>`:""}</div>`; }
+function renderPlan(){
+  topbar("Onboarding plan"); backTo("tools"); $("topprog").innerHTML="";
+  const wk=planWeek(), cur=PLAN.find(p=>wk>=p.w[0]&&wk<=p.w[1]); if(PLS.open===null){ PLS.open={}; if(cur) PLS.open[cur.k]=true; else PLS.open[PLAN[0].k]=true; }
+  $("main").innerHTML=`<div class="hero"><h2>Onboarding plan</h2><p class="muted" style="margin:6px 0 0">The clinic's three-month schedule, with what to do on the floor and what to study here in each stage.${wk>=1&&wk<=12?` You are in <b style="color:var(--ink)">week ${wk}</b>.`:wk>12?" The twelve weeks are over.":""}</p></div>
+    <div class="card c-tools" style="padding:12px 14px"><h3 style="margin:0 0 6px;font-size:15px">Every day, in every stage</h3><ul style="margin:0 0 0 18px;padding:0;font-size:13.5px;line-height:1.5">${PLAN_DAILY.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`+
+    PLAN.map(p=>{ const op=!!PLS.open[p.k], now=cur&&cur.k===p.k, past=wk>p.w[1];
+      return `<div class="card c-tools" style="padding:12px 14px"><div class="row" data-act="planopen" data-s="${p.k}" style="gap:8px;align-items:center;cursor:pointer"><span style="color:var(--mc);font-size:13px;width:12px">${op?"▾":"▸"}</span><div style="flex:1"><div class="muted" style="font-size:12.5px">${esc(p.when)} · about ${planDates(p.w)}</div><h3 style="margin:1px 0 0;font-size:16px">${esc(p.title)}</h3></div>${now?`<span class="chip">now</span>`:past?`<span class="chip gray">done</span>`:""}</div>
+        ${op?`<div style="margin-top:10px"><p style="font-size:13.5px;line-height:1.5;margin:0 0 8px"><b>The clinic's schedule.</b> ${esc(p.clinic)}</p><p style="font-size:13.5px;line-height:1.5;margin:0 0 10px"><b>Aim.</b> ${esc(p.goal)}</p>
+          <div class="section-label" style="margin:0 0 4px">At work</div><ul style="margin:0 0 12px 18px;padding:0;font-size:13.5px;line-height:1.5">${p.floor.map(x=>`<li style="margin-bottom:3px">${esc(x)}</li>`).join("")}</ul>
+          <div class="section-label" style="margin:0 0 2px">In the app</div>${p.study.map(planLink).join("")}</div>`:""}</div>`; }).join("")+
+    `<p class="muted" style="font-size:12.5px;line-height:1.45;text-align:center">The stages and what the clinic expects in each come from the New Doctor Onboarding Schedule of Pure Life (draft of 28 November 2026). The tasks and the study links are suggestions made for this app. Dates are counted from 30 November and the clinic's schedule says that timings may vary.</p>`;
+}
+function planAct(a,d){ if(a==="planopen"){ PLS.open[d.s]=!PLS.open[d.s]; render(); return true; } return false; }
 // ===== APP LOGIC =====
 const KEY = "vetprep_uae_v1";
 const $ = (id) => document.getElementById(id);
@@ -13524,7 +13641,7 @@ function renderTheory(){
   const inp=$("tsearch"); inp.addEventListener("input", e=>{ T.q=e.target.value; const pos=inp.selectionStart; renderTheory(); const n=$("tsearch"); n.focus(); n.setSelectionRange(pos,pos); });
 }
 function renderTopic(t){
-  topbar(t.title, `${starBtn("t:"+t.id)}<button class="btn ghost small" data-act="tback">${T.ret==="saved"?"← Saved":(T.ret==="proto"||T.ret==="anes")?"← Protocol":T.ret==="vacc"?"← Vaccines":T.ret==="dgame"?"← Challenge":T.ret==="lungpat"?"← Lung patterns":T.ret?"← Back to question":"Topics"}</button>`); $("topprog").innerHTML="";
+  topbar(t.title, `${starBtn("t:"+t.id)}<button class="btn ghost small" data-act="tback">${T.ret==="saved"?"← Saved":(T.ret==="proto"||T.ret==="anes")?"← Protocol":T.ret==="vacc"?"← Vaccines":T.ret==="dgame"?"← Challenge":T.ret==="lungpat"?"← Lung patterns":T.ret==="plan"?"← Plan":T.ret?"← Back to question":"Topics"}</button>`); $("topprog").innerHTML="";
   const done=!!store.theory.done[tkey(t)];
   const idx=THEORY.indexOf(t), prev=THEORY[idx-1], next=THEORY[idx+1];
   const practice=(t.practice||[]).map(p=>`<button class="btn ghost small" data-act="mpractice" data-m="${p.m}" data-c="${esc(p.cat)}" data-tab="${p.tab||""}">${MODES[p.m]?MODES[p.m].icon:""} ${esc(p.label||p.cat)}</button>`).join(" ");
