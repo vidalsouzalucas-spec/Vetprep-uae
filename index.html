@@ -11754,7 +11754,7 @@ const PLAN=[
          ["topic","bk-lab","Basic lab interpretation","Reading a hemogram and a biochemistry panel in order."],
          ["go","lab","Lab Interpreter","Panels to interpret, with the pattern behind each."],
          ["topic","urinalysis-cyto","Urinalysis and cytology essentials","With the crystals in Quick reference, for every urine you run."],
-         ["go","cells","Blood cells","The smear you will be asked to look at."],
+         ["go","cells","Blood cells & tubes","The smear you will be asked to look at, and which tube is for which test."],
          ["topic","wound-clinic","Wound care in daily practice","First visit, dressing changes and the wound that does not heal."],
          ["topic","pain-plans","Pain management in practice","Scoring pain and choosing the plan."],
          ["go","proto","Emergency protocols","CPR, the blocked cat and the others, before you need them."],
@@ -11808,6 +11808,23 @@ const PLAN=[
          ["go","mock","Mock exam","One timed paper a week from now on."]]},
 ];
 const PLAN_DAILY=["The daily challenge and the daily review, about twenty minutes together.","Once a week, the session with all the mistakes in Review mistakes."];
+// ===== Blood tubes (Tools -> Blood cells & tubes): which tube for which test =====
+// Taken from the app's own theory (topics bk-samples and procedures: class notes and the Merck Veterinary Manual). The citrate ratio, EDTA binding calcium and
+// fluoride for glucose and lactate were also read in Duncan & Prasse's Veterinary Laboratory Medicine, 5th edition, on 1 Dec 2026.
+const BLOOD_TUBES=[
+  {c:"Lavender or purple",col:"#9b6fd3",in:"EDTA",use:"Complete blood count, blood smear, blood typing, PCR",rules:["Mix by gentle inversion as soon as it is filled.","Fill it at least half: with too little blood for the EDTA, the cells shrink.","Make the smear within 30 minutes.","In cats, sample from the jugular vein to avoid platelet clumps."],not:"Biochemistry: EDTA contains potassium and binds calcium."},
+  {c:"Light blue",col:"#6fb6e6",in:"Sodium citrate",use:"Coagulation: PT, aPTT, fibrinogen",rules:["Fill exactly to the line: 9 parts of blood to 1 part of citrate.","Mix it well. A wrong ratio or poor mixing makes the clotting times unreliable.","Never fill it first from a syringe that held heparin."],not:"Anything else."},
+  {c:"Red or gold",col:"#d64545",col2:"#d9a400",in:"Nothing (red), or a clot activator with gel (gold): it gives serum",use:"Serum biochemistry, serology, hormones, bile acids",rules:["Let it clot for 20 to 30 minutes, then spin.","Separate the serum from the clot within 1 hour."],not:"Blood counts and coagulation: the sample has clotted."},
+  {c:"Green",col:"#3aa655",in:"Heparin: it gives plasma",use:"Biochemistry on the in-house analyzer without waiting for a clot, blood gas, exotic species",rules:["Spin it at once."],not:"Blood counts and smears."},
+  {c:"Grey",col:"#8a8f98",in:"Fluoride",use:"Glucose and lactate when the sample cannot be run at once",rules:["Fluoride stops the cells from using the glucose. In an ordinary tube left on the clot, glucose falls by about 10% every hour."],not:"General biochemistry."}
+];
+const BLOOD_TUBE_NOTES=[
+  {h:"Order of filling",b:["Culture bottle, blue, red or gold, green, lavender, grey.","EDTA goes late so that it cannot contaminate the other tubes. EDTA in a serum tube shows as a very high potassium with a very low calcium."]},
+  {h:"Filling without hemolysis",b:["Take the needle off the syringe, take the stopper off the tube and let the blood run down the wall.","Forcing blood through a fine needle breaks red cells. Hemolysis (pink plasma) makes potassium, phosphorus, AST, LDH and bilirubin read high and the PCV read low."]},
+  {h:"How much blood",b:["About 1 mL/kg can be taken safely from a sick animal: 4 mL from a 4 kg cat. A healthy animal tolerates up to 10% of its blood volume.","A full profile rarely needs more than 2 to 3 mL."]},
+  {h:"Before it leaves your hand",b:["Label every tube with the patient and the date."]},
+  {h:"Results spoiled before the analyzer",b:["Lipemia (milky serum after a fatty meal) and icterus interfere with colorimetric tests. Fasting for 12 hours avoids lipemia.","Stress raises the glucose and the PCV in cats.","Akitas have red cells rich in potassium, so hemolysis raises their potassium more. Greyhounds have a high PCV and creatinine."]}
+];
 // ===== Clinic pharmacy (Tools): what is on the shelves of the clinic, from Lucas's photos of 30 Nov 2026 =====
 // Names, strengths, forms and species were read on the packs. Class, use and dose were written from memory as study notes and are NOT verified against leaflets.
 // k: clear = active read on the pack; known = brand read, active from knowledge of the brand; web = active looked up online; told = named by Lucas; check = not confirmed.
@@ -12348,13 +12365,25 @@ const BCS={tab:"guide",g:"all",deck:[],cur:null,opts:[],sel:null,score:0,total:0
 function bcCards(g){ const ids=CELL_GROUPS.filter(x=>g==="all"||x[0]===g).reduce((a,x)=>a.concat(x[2]),[]); return ids.map(id=>CYTO.find(c=>c.id===id)).filter(c=>c&&c.img&&typeof QIMG!=="undefined"&&QIMG[c.img]); }
 function bcFig(c){ return `<figure class="qimg" style="margin:0"><img src="${QIMG[c.img]}" alt="" data-act="zoom" data-img="${c.img}"><figcaption>Tap the image to enlarge · ${c.cr?esc(c.cr):"Class notes (USC)"}</figcaption></figure>`; }
 function bcNext(){ const cards=bcCards(BCS.g); if(!cards.length){ BCS.cur=null; return; } if(!BCS.deck.length) BCS.deck=shuffle(cards.map(c=>c.id)).filter(id=>cards.length<2||id!==BCS.cur); BCS.cur=BCS.deck.shift(); const c=CYTO.find(x=>x.id===BCS.cur); BCS.opts=shuffle(c.o.map((t,i)=>i)); BCS.sel=null; }
+function bcTubesHtml(){
+  const dot=t=>`<span style="flex:none;width:26px;height:38px;border-radius:7px 7px 4px 4px;background:${t.col2?`linear-gradient(90deg,${t.col} 50%,${t.col2} 50%)`:t.col};border:1px solid rgba(0,0,0,.18)"></span>`;
+  return `<div class="hero"><h2>Which tube for which test</h2><p class="muted" style="margin:6px 0 0">Each test needs its own tube, and a tube filled the wrong way gives a wrong result. The colour is the colour of the stopper; check it against the tubes of the clinic, because makers differ.</p></div>
+    ${BLOOD_TUBES.map(t=>`<div class="card c-tools" style="padding:12px 14px"><div class="row" style="gap:10px;align-items:center">${dot(t)}<div style="flex:1;min-width:0"><h3 style="margin:0">${esc(t.c)}</h3><p class="muted" style="font-size:13px;margin:2px 0 0">${esc(t.in)}</p></div></div>
+      <p style="font-size:14.5px;line-height:1.45;margin:10px 0 6px"><b>For:</b> ${esc(t.use)}</p>
+      ${t.rules.map(r=>`<p style="font-size:13.5px;line-height:1.45;margin:0 0 5px">• ${esc(r)}</p>`).join("")}
+      <p class="muted" style="font-size:13px;line-height:1.45;margin:6px 0 0"><b>Not for:</b> ${esc(t.not)}</p></div>`).join("")}
+    ${BLOOD_TUBE_NOTES.map(n=>`<div class="card c-tools" style="padding:12px 14px"><h3 style="margin:0 0 6px">${esc(n.h)}</h3>${n.b.map(x=>`<p style="font-size:13.5px;line-height:1.45;margin:0 0 5px">• ${esc(x)}</p>`).join("")}</div>`).join("")}
+    <div class="actions" style="justify-content:center"><button class="btn ghost" data-act="topic" data-id="bk-samples" data-ret="cells">Theory: needles, catheters and samples</button></div>
+    <p class="muted" style="font-size:12.5px;text-align:center">From the app's theory on samples and basic procedures (class notes and the Merck Veterinary Manual). The citrate ratio, the effect of EDTA on calcium and the use of fluoride were also checked in Duncan & Prasse's Veterinary Laboratory Medicine.</p>`;
+}
 function renderCells(){
-  topbar("Blood cells"); backTo("tools"); $("topprog").innerHTML="";
+  topbar("Blood cells & tubes"); backTo("tools"); $("topprog").innerHTML="";
   const all=bcCards("all"), cards=bcCards(BCS.g);
-  const head=`<div class="basictabs">${[["guide","📖 Guide"],["quiz","🧠 Name it"]].map(x=>`<button class="${BCS.tab===x[0]?"on":""}" data-act="celltab" data-s="${x[0]}">${x[1]}</button>`).join("")}</div>
+  const head=`<div class="basictabs">${[["guide","📖 Guide"],["quiz","🧠 Name it"],["tubes","🧪 Blood tubes"]].map(x=>`<button class="${BCS.tab===x[0]?"on":""}" data-act="celltab" data-s="${x[0]}">${x[1]}</button>`).join("")}</div>
     <div class="card c-tools" style="padding:10px 12px"><div class="basictabs" style="padding-bottom:2px"><button class="${BCS.g==="all"?"on":""}" data-act="cellg" data-s="all">All <small>${all.length}</small></button>${CELL_GROUPS.map(x=>`<button class="${BCS.g===x[0]?"on":""}" data-act="cellg" data-s="${x[0]}">${x[1]} <small>${bcCards(x[0]).length}</small></button>`).join("")}</div>
       ${BCS.tab==="quiz"?`<div class="row" style="gap:6px;margin-top:8px"><span class="chip">🏆 ${BCS.score}/${BCS.total}</span><span class="chip gray">🔥 ${BCS.streak} in a row</span><button class="btn ghost small" data-act="cellreset" style="margin-left:auto">Restart</button></div>`:""}</div>`;
   let body="";
+  if(BCS.tab==="tubes"){ $("main").innerHTML=head.slice(0,head.indexOf('<div class="card c-tools"'))+bcTubesHtml(); return; }
   if(BCS.tab==="guide") body=cards.map(c=>`<div class="card c-tools" style="padding:12px 14px">${bcFig(c)}<h3 style="margin:10px 0 2px">${esc(c.o[0])}</h3><p class="muted" style="font-size:13px;margin:0 0 6px">${esc(c.title)}${c.prep?" · "+esc(c.prep):""}</p><p style="font-size:14px;line-height:1.5;margin:0">${esc(c.e)}</p></div>`).join("");
   else { if(!BCS.cur||!cards.some(c=>c.id===BCS.cur)) bcNext(); const c=BCS.cur?CYTO.find(x=>x.id===BCS.cur):null;
     body=!c? `<p class="muted">No photos in this group.</p>` : `<div class="card c-tools" style="padding:12px 14px">${bcFig(c)}<p style="font-size:15px;line-height:1.45;margin:12px 0 10px"><b>${esc(c.q)}</b></p>
@@ -12376,7 +12405,7 @@ function extraToolsAct(a,d){
 
 // ---------- tools hub ----------
 // ---- the tools hub; the order of the cards can be arranged by the user (kept in store.x.tord, so it follows the sync) ----
-const TOOL_LIST=[["plan", "🗓️", "Onboarding plan"], ["pharm", "💊", "Clinic pharmacy"], ["kit", "📋", "Clinic charts & guides"], ["dgame", "🎲", "Daily challenge"], ["daily", "📅", "Daily review"], ["mock", "🎓", "Mock exam"], ["proto", "🚑", "Emergency protocols"], ["anes", "😴", "Anesthesia protocols"], ["calc", "🧮", "Dose calculator"], ["vacc", "💉", "Vaccination schedules"], ["snap", "🧪", "SNAP tests"], ["sounds", "🩺", "Heart and lung sounds"], ["lungpat", "🫁", "Lung patterns"], ["cells", "🩸", "Blood cells"], ["breeds", "🐕", "Breeds"], ["ref", "📋", "Quick reference"], ["phrases", "💬", "Clinical English"], ["saved", "⭐", "Saved & notes"]];
+const TOOL_LIST=[["plan", "🗓️", "Onboarding plan"], ["pharm", "💊", "Clinic pharmacy"], ["kit", "📋", "Clinic charts & guides"], ["dgame", "🎲", "Daily challenge"], ["daily", "📅", "Daily review"], ["mock", "🎓", "Mock exam"], ["proto", "🚑", "Emergency protocols"], ["anes", "😴", "Anesthesia protocols"], ["calc", "🧮", "Dose calculator"], ["vacc", "💉", "Vaccination schedules"], ["snap", "🧪", "SNAP tests"], ["sounds", "🩺", "Heart and lung sounds"], ["lungpat", "🫁", "Lung patterns"], ["cells", "🩸", "Blood cells & tubes"], ["breeds", "🐕", "Breeds"], ["ref", "📋", "Quick reference"], ["phrases", "💬", "Clinical English"], ["saved", "⭐", "Saved & notes"]];
 const TLS={edit:false};
 function toolOrder(){ const ids=TOOL_LIST.map(t=>t[0]), sv=((xs().tord||{}).o||[]).filter(id=>ids.indexOf(id)>=0); return sv.concat(ids.filter(id=>sv.indexOf(id)<0)); }
 function toolMove(id,dir){ const o=toolOrder(), i=o.indexOf(id), j= dir==="top"?0 : i+(dir==="up"?-1:1); if(i<0||j<0||j>=o.length||i===j) return; o.splice(i,1); o.splice(j,0,id); xs().tord={o:o,u:Date.now()}; save(); }
@@ -12395,7 +12424,7 @@ function renderTools(){
     snap:()=>`<button class="mode c-tools" data-act="go" data-v="snap"><div class="ic">🧪</div><div class="t"><b>SNAP tests</b><span>The ${SNAP.length} rapid tests of the clinic: what each detects, sample, storage, reading time, and how to read a positive and a negative</span></div></button>`,
     sounds:()=>`<button class="mode c-tools" data-act="go" data-v="sounds"><div class="ic">🩺</div><div class="t"><b>Heart and lung sounds</b><span>${SOUND_TYPES.length} sounds explained with a timing scheme, ${SOUND_CLIPS.length} recordings to listen to, and a test that plays one and asks you to name it</span></div></button>`,
     lungpat:()=>`<button class="mode c-tools" data-act="go" data-v="lungpat"><div class="ic">🫁</div><div class="t"><b>Lung patterns</b><span>The five radiographic patterns of the lung, each with a real radiograph, what is seen in it and why it looks that way</span></div></button>`,
-    cells:()=>`<button class="mode c-tools" data-act="go" data-v="cells"><div class="ic">🩸</div><div class="t"><b>Blood cells</b><span>Photos of blood smears and marrow: a guide to each cell and a test that shows a photo and asks you to name it</span></div></button>`,
+    cells:()=>`<button class="mode c-tools" data-act="go" data-v="cells"><div class="ic">🩸</div><div class="t"><b>Blood cells & tubes</b><span>Photos of blood smears and marrow, with a guide to each cell and a test that asks you to name it, and which blood tube is for which test</span></div></button>`,
     breeds:()=>`<button class="mode c-tools" data-act="go" data-v="breeds"><div class="ic">🐕</div><div class="t"><b>Breeds</b><span>${BREEDS.filter(b=>b.sp==="dog").length} dog and ${BREEDS.filter(b=>b.sp==="cat").length} cat breeds with photos: guide, flashcards with spaced repetition and a photo test</span></div></button>`,
     ref:()=>`<button class="mode c-tools" data-act="go" data-v="ref"><div class="ic">📋</div><div class="t"><b>Quick reference</b><span>Vital signs, lab ranges, tubes, catheters, poisons, scores, formulas</span></div></button>`,
     phrases:()=>`<button class="mode c-tools" data-act="go" data-v="phrases"><div class="ic">💬</div><div class="t"><b>Clinical English</b><span>${PHRASES.reduce((a,s)=>a+s.items.length,0)} phrases for owners, the phone and the team</span></div></button>`,
