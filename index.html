@@ -12007,6 +12007,14 @@ function dayNum(){ const d=new Date(); return Math.floor((d.getTime()-d.getTimez
 function freshX(){ return {srs:{},daily:{last:0,streak:0},marks:{},notes:{},mock:[],br:{},brt:0,dg:{}}; }
 function xs(){ if(!store.x) store.x=freshX(); const X=store.x; if(!X.srs) X.srs={}; if(!X.daily) X.daily={last:0,streak:0}; if(!X.marks) X.marks={}; if(!X.notes) X.notes={}; if(!X.mock) X.mock=[]; if(!X.br) X.br={}; if(!X.dg) X.dg={}; return X; }
 // merge of the extras from two devices: the most recently changed entry wins (removals are kept as tombstones)
+// The 3-day pharmacy plan on two devices: a step is done if its latest tick is newer than its latest untick and than the last clearing of the plan;
+// the best first-pass score of each test is kept. Entries written before this rule (d=1, scores without a time) count as the oldest.
+function phPlanMerge(a,b){ a=a||{}; b=b||{}; if(!a.d&&!b.d) return null; const z=Math.max(+a.z||0,+b.z||0), out={d:{},x:{},r:{},z:z,u:Math.max(+a.u||0,+b.u||0)};
+  [a,b].forEach(S=>{
+    Object.keys(S.d||{}).forEach(k=>{ const t=+S.d[k]||0; if(t>z&&t>(out.d[k]||0)) out.d[k]=t; });
+    Object.keys(S.x||{}).forEach(k=>{ const t=+S.x[k]||0; if(t>z&&t>(out.x[k]||0)) out.x[k]=t; });
+    Object.keys(S.r||{}).forEach(k=>{ const r=S.r[k]; if(!r||!r.n) return; const t=+r.t||1, o=out.r[k]; if(t<=z) return; if(!o||r.ok/r.n>o.ok/o.n||(r.ok/r.n===o.ok/o.n&&t>o.t)) out.r[k]={ok:r.ok,n:r.n,t:t}; }); });
+  return out; }
 function mergeX(a,b){ a=a||{}; b=b||{}; const out=freshX();
   [a.srs||{},b.srs||{}].forEach(S=>Object.keys(S).forEach(k=>{ const e=S[k]; if(!e) return; if(!out.srs[k]||(e.u||0)>(out.srs[k].u||0)) out.srs[k]=e; }));
   [a.marks||{},b.marks||{}].forEach(S=>Object.keys(S).forEach(k=>{ const v=+S[k]||0; if(out.marks[k]===undefined||Math.abs(v)>Math.abs(out.marks[k])) out.marks[k]=v; }));
@@ -12018,7 +12026,7 @@ function mergeX(a,b){ a=a||{}; b=b||{}; const out=freshX();
   [a.br||{},b.br||{}].forEach(S=>Object.keys(S).forEach(k=>{ const e=S[k]; if(!e||(e.u||0)<=out.brt) return; if(!out.br[k]||(e.u||0)>(out.br[k].u||0)) out.br[k]=e; }));
   out.dg=dgMerge(a.dg,b.dg);
   { const ta=a.tord, tb=b.tord, t=(tb&&tb.o&&(!ta||!ta.o||(tb.u||0)>(ta.u||0)))? tb : ta; if(t&&t.o) out.tord={o:t.o.slice(),u:t.u||0}; }   // own order of the tools: the newest arrangement wins
-  { const pa=a.phplan, pb=b.phplan, p=(pb&&pb.d&&(!pa||!pa.d||(pb.u||0)>(pa.u||0)))? pb : pa; if(p&&p.d) out.phplan=JSON.parse(JSON.stringify(p)); }   // the 3-day pharmacy plan: the newest state wins
+  { const p=phPlanMerge(a.phplan,b.phplan); if(p) out.phplan=p; }   // the 3-day pharmacy plan: merged step by step
   { const pa=a.phpic, pb=b.phpic, p=(pb&&pb.m&&(!pa||!pa.m||(pb.u||0)>(pa.u||0)))? pb : pa; if(p&&p.m) out.phpic={m:JSON.parse(JSON.stringify(p.m)),u:p.u||0}; }   // which picture each pharmacy product uses: the newest set of choices wins
   return out; }
 function backTo(v){ const b=$("topbar").querySelector('[data-act="home"]'); if(b){ b.setAttribute("data-act","go"); b.setAttribute("data-v",v); } }
@@ -13187,7 +13195,10 @@ function phCard(x){ const op=!!PHS.open[x.id], line=(l,v)=>v&&v!=="-"?`<p style=
   return `<div class="card c-tools" style="padding:10px 12px"><div class="row" data-act="phopen" data-s="${x.id}" style="gap:10px;align-items:center;cursor:pointer">${phPic(x,false)}<div style="flex:1;min-width:0"><b style="font-size:15px;line-height:1.3;display:block">${esc(x.n)}</b><span class="muted" style="font-size:13px;line-height:1.35;display:block">${esc(x.a)}${x.s&&x.s!=="-"?" · "+esc(x.s):""}</span>${x.h?`<span class="chip gray" style="font-size:11.5px;margin-top:4px;display:inline-block">🧑 Human medicine</span>`:""}</div>${x.k==="check"?`<span class="chip gray" title="Not confirmed">?</span>`:""}<span style="color:var(--mc);font-size:13px">${op?"▾":"▸"}</span></div>
     ${op?`<div style="margin-top:10px">${phPic(x,true)}<div class="actions" style="margin:6px 0 0;justify-content:center"><button class="btn ghost small" data-act="phpone" data-s="${x.id}">🖼️ Change the picture</button></div><div style="margin-top:10px">${x.h?`<p style="font-size:13.5px;line-height:1.5;margin:0 0 6px"><b>🧑 Human medicine.</b> Used off-label in dogs and cats.</p>`:""}${line("What it is for",x.u)}${line("Form",x.f)}${line("Species on the label",x.sp)}${x.d&&x.d!=="-"?(x.ls?`<p style="font-size:13.5px;line-height:1.5;margin:0 0 2px"><b>${x.lf?"Formulary dose":"Label dose"}.</b> ${esc(x.d)}</p><p class="muted" style="font-size:12.5px;line-height:1.4;margin:0 0 6px">✔ Checked against: ${esc(x.ls)}</p>`:`<p style="font-size:13.5px;line-height:1.5;margin:0 0 6px"><b>Dose to verify (from memory).</b> ${esc(x.d)}</p>`):""}${line("Notes",x.no)}${PH_K[x.k]?`<p class="muted" style="font-size:12.5px;line-height:1.45;margin:6px 0 0">${PH_K[x.k]}</p>`:""}</div></div>`:""}</div>`; }
 // ---- 3-day plan: steps that open the theory, the library or a test already set up; what is done and the best score are kept and synced ----
-function phPlanSt(){ const X=xs(); if(!X.phplan||!X.phplan.d) X.phplan={d:{},r:{},u:0}; if(!X.phplan.r) X.phplan.r={}; return X.phplan; }
+// State: d[step]=when it was ticked, x[step]=when it was unticked, r[step]=best first-pass score {ok,n,t}, z=when the plan was last cleared.
+// Two devices are merged step by step (phPlanMerge in app_tools.js), so what is done on one is never lost to the other.
+function phPlanSt(){ const X=xs(); if(!X.phplan||!X.phplan.d) X.phplan={d:{},x:{},r:{},z:0,u:0}; const S=X.phplan; if(!S.r) S.r={}; if(!S.x) S.x={}; return S; }
+function phPlanDone(S,id){ return (+S.d[id]||0)>Math.max(+S.x[id]||0,S.z||0); }
 function phPlanTouch(){ phPlanSt().u=Date.now(); save(); }
 function phPlanAll(day){ return day.blocks.reduce((a,b)=>a.concat(b.steps),[]); }
 function phPlanStep(id){ for(const d of PH_PLAN) for(const b of d.blocks) for(const st of b.steps) if(st.id===id) return st; return null; }
@@ -13197,14 +13208,14 @@ function phPlanLeave(){ if(PHQ.keep){ PHQ.mode=PHQ.keep.mode; PHQ.show=PHQ.keep.
 function phPlanRun(id){ const st=phPlanStep(id); if(!st||st.k!=="test") return; if(!PHQ.keep) PHQ.keep={mode:PHQ.mode,show:PHQ.show,typed:PHQ.typed,grps:PHQ.grps.slice()};
   PHQ.grps=st.g==="all"?[]:st.g.slice(); PHQ.mode=st.m; PHQ.show=st.sh; PHQ.typed=!!st.w; PHQ.plan=id; PHQ.planRec=true; phStart(phItems(!st.n)); if(PHQ.scr!=="q"){ phPlanLeave(); return; } PHS.tab="test"; }
 function phPlanRecord(){ if(!PHQ.plan||!PHQ.planRec||!PHQ.n) return; const st=phPlanStep(PHQ.plan), S=phPlanSt(), r=S.r[PHQ.plan]; if(!st) return;
-  if(!r||PHQ.ok/PHQ.n>=r.ok/r.n) S.r[PHQ.plan]={ok:PHQ.ok,n:PHQ.n}; if(Math.round(100*PHQ.ok/PHQ.n)>=(st.goal||0)) S.d[PHQ.plan]=1; PHQ.planRec=false; phPlanTouch(); }
-function phPlanHtml(){ const S=phPlanSt(), all=PH_PLAN.reduce((a,d)=>a.concat(phPlanAll(d)),[]), done=all.filter(st=>S.d[st.id]).length;
-  if(!PHS.pday){ const first=PH_PLAN.find(d=>phPlanAll(d).some(st=>!S.d[st.id]))||PH_PLAN[0]; PHS.pday={}; PHS.pday[first.id]=true; }
+  if(!r||PHQ.ok/PHQ.n>=r.ok/r.n) S.r[PHQ.plan]={ok:PHQ.ok,n:PHQ.n,t:Date.now()}; if(Math.round(100*PHQ.ok/PHQ.n)>=(st.goal||0)) S.d[PHQ.plan]=Date.now(); PHQ.planRec=false; phPlanTouch(); }
+function phPlanHtml(){ const S=phPlanSt(), all=PH_PLAN.reduce((a,d)=>a.concat(phPlanAll(d)),[]), done=all.filter(st=>phPlanDone(S,st.id)).length;
+  if(!PHS.pday){ const first=PH_PLAN.find(d=>phPlanAll(d).some(st=>!phPlanDone(S,st.id)))||PH_PLAN[0]; PHS.pday={}; PHS.pday[first.id]=true; }
   const btn=st=>st.k==="theory"?`<button class="btn small ghost" data-act="topic" data-id="${st.topic}" data-ret="pharm">Open the theory</button>`
     :st.k==="lib"?`<button class="btn small ghost" data-act="phplanlib" data-s="${st.id}">Open the cards</button>`
     :st.k==="sheet"?`<button class="btn small ghost" data-act="phplansheet" data-s="${st.s}">Show the sheet</button>`
     :`<button class="btn small" data-act="phplanrun" data-s="${st.id}">Start · ${phPlanCount(st)}</button>`;
-  const row=st=>{ const r=S.r[st.id], pct=r?Math.round(100*r.ok/r.n):0, ok=!!S.d[st.id];
+  const row=st=>{ const r=S.r[st.id], pct=r?Math.round(100*r.ok/r.n):0, ok=phPlanDone(S,st.id);
     return `<div class="row" style="gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)"><button data-act="phplantick" data-s="${st.id}" aria-label="${ok?"Done":"Not done"}" style="flex:none;width:28px;height:28px;border-radius:8px;border:1.5px solid ${ok?"var(--sage)":"var(--line2)"};background:${ok?"var(--sage)":"transparent"};color:#fff;font-weight:800;font-size:15px;line-height:1">${ok?"✓":""}</button>
       <div style="flex:1;min-width:0"><p style="font-size:14px;line-height:1.4;margin:3px 0 6px;${ok?"opacity:.7":""}">${esc(st.t)}</p><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">${btn(st)}${st.k==="test"?`<span class="muted" style="font-size:12.5px">${r?`Best ${r.ok}/${r.n} (${pct}%) · `:""}goal ${st.goal}%</span>`:""}</div></div></div>`; };
   const fam=PH_FAM.map(f=>`<div style="padding:9px 0;border-top:1px solid var(--line)"><p style="font-size:14.5px;margin:0 0 2px"><b>${esc(f.h)}</b> <span class="muted" style="font-size:13px">· ${esc(f.a)}</span></p><p style="font-size:13.5px;line-height:1.45;margin:0 0 4px">${f.ids.map(id=>phById(id)).filter(Boolean).map(x=>esc(phShort(x))).join(", ")}</p><p class="muted" style="font-size:13px;line-height:1.45;margin:0">${esc(f.n)}</p></div>`).join("");
@@ -13212,7 +13223,7 @@ function phPlanHtml(){ const S=phPlanSt(), all=PH_PLAN.reduce((a,d)=>a.concat(ph
   const sheet=(k,h,body)=>`<div class="card c-tools" id="phsheet_${k}" style="padding:12px 14px"><div class="row space" data-act="phplansheett" data-s="${k}" style="cursor:pointer"><h3 style="margin:0">${PHS.psheet&&PHS.psheet[k]?"▾":"▸"} ${h}</h3></div>${PHS.psheet&&PHS.psheet[k]?`<div style="margin-top:8px">${body}</div>`:""}</div>`;
   return `<div class="hero"><h2>Three-day plan for the pharmacy</h2><p class="muted" style="margin:6px 0 0">An intensive plan for the ${phTest().length} products and ${PHARM_SIGNS.length} situations of the test, with the weight on antibiotics and antiparasitics: they take the first day and are tested again on the other two. ${done} of ${all.length} steps done.</p></div>
     <div class="card c-tools" style="padding:12px 14px"><h3 style="margin:0 0 6px">How to study a shelf</h3><p style="font-size:13.5px;line-height:1.5;margin:0 0 5px">1. Read the cards and group the brands by active ingredient: many brands repeat the same drug.</p><p style="font-size:13.5px;line-height:1.5;margin:0 0 5px">2. Take the test and repeat the ones you missed until none is left.</p><p style="font-size:13.5px;line-height:1.5;margin:0 0 5px">3. A test step ticks itself when the first pass reaches its goal. Any step can also be ticked by hand.</p><p class="muted" style="font-size:12.5px;line-height:1.45;margin:6px 0 0">Learn only the doses marked “Label dose” or “Formulary dose”. The situations of “What to give” were written by Claude and have not been reviewed by a vet: where the clinic does something else, the clinic is right.</p></div>
-    ${PH_PLAN.map(d=>{ const sts=phPlanAll(d), n=sts.filter(st=>S.d[st.id]).length, op=!!PHS.pday[d.id];
+    ${PH_PLAN.map(d=>{ const sts=phPlanAll(d), n=sts.filter(st=>phPlanDone(S,st.id)).length, op=!!PHS.pday[d.id];
       return `<div class="card c-tools" style="padding:12px 14px"><div class="row space" data-act="phplanday" data-s="${d.id}" style="cursor:pointer;align-items:center"><div style="min-width:0"><span class="section-label" style="margin:0">${op?"▾":"▸"} ${d.h}</span><h3 style="margin:2px 0 0">${esc(d.t)}</h3></div><span class="chip ${n===sts.length?"":"gray"}">${n}/${sts.length}</span></div>
         ${op?`<p class="muted" style="font-size:13px;line-height:1.45;margin:8px 0 4px">${esc(d.p)}</p>${d.blocks.map(b=>`<p style="font-size:13px;font-weight:800;margin:12px 0 4px">${esc(b.h)}</p>${b.steps.map(row).join("")}`).join("")}`:""}</div>`; }).join("")}
     ${sheet("abx","Antibiotic families on the shelf",fam)}${sheet("par","What each antiparasitic covers",spec)}
@@ -13324,12 +13335,12 @@ function phAct(a,d){
     case "phqmiss": PHQ.planRec=false; phStart(PHQ.miss.filter(phItemOk)); window.scrollTo(0,0); render(); return true;
     case "phqmenu": PHQ.scr="menu"; if(PHQ.plan){ phPlanLeave(); PHS.tab="plan"; } window.scrollTo(0,0); render(); return true;
     case "phplanrun": PHS.preset=false; phPlanRun(d.s); window.scrollTo(0,0); render(); return true;
-    case "phplantick": { const S=phPlanSt(); if(S.d[d.s]) delete S.d[d.s]; else S.d[d.s]=1; PHS.preset=false; phPlanTouch(); render(); return true; }
+    case "phplantick": { const S=phPlanSt(); if(phPlanDone(S,d.s)){ delete S.d[d.s]; S.x[d.s]=Date.now(); } else S.d[d.s]=Date.now(); PHS.preset=false; phPlanTouch(); render(); return true; }
     case "phplanday": PHS.pday[d.s]=!PHS.pday[d.s]; render(); return true;
     case "phplanlib": { const st=phPlanStep(d.s); if(st){ PHS.tab="lib"; PHS.q=""; PHS.grp={}; st.g.forEach(g=>{ PHS.grp[g]=true; }); } window.scrollTo(0,0); render(); return true; }
     case "phplansheet": { PHS.psheet=PHS.psheet||{}; PHS.psheet[d.s]=true; render(); const el=$("phsheet_"+d.s); if(el&&el.scrollIntoView) el.scrollIntoView({block:"start"}); return true; }
     case "phplansheett": PHS.psheet=PHS.psheet||{}; PHS.psheet[d.s]=!PHS.psheet[d.s]; render(); return true;
-    case "phplanreset": if(PHS.preset){ const X=xs(); X.phplan={d:{},r:{},u:Date.now()}; PHS.preset=false; PHS.pday=null; save(); } else PHS.preset=true; render(); return true;
+    case "phplanreset": if(PHS.preset){ const X=xs(), t=Date.now(); X.phplan={d:{},x:{},r:{},z:t,u:t}; PHS.preset=false; PHS.pday=null; save(); } else PHS.preset=true; render(); return true;
     case "phqpick": { if(PHQ.sel!==null) return true; PHQ.sel=+d.i; PHQ.n++; if(PHQ.sel===PHQ.right) PHQ.ok++; else PHQ.miss.push(PHQ.list[PHQ.pos]); render(); return true; }
     case "phqnext": PHQ.pos++; if(PHQ.pos>=PHQ.list.length){ PHQ.scr="end"; phPlanRecord(); } else phSet(); window.scrollTo(0,0); render(); return true;
   }
@@ -13612,7 +13623,7 @@ async function gsSync(){
     if(remote && remote.quiz){ store = migrateStore(mergeStore(store, remote)); }
     linkStores();
     const now = canon(store); store = JSON.parse(now);
-    if(now!==before){ try{ localStorage.setItem(KEY, now); }catch(e){} if(["home","stats","review"].indexOf(view)>=0) render(); }
+    if(now!==before){ try{ localStorage.setItem(KEY, now); }catch(e){} if(["home","stats","review"].indexOf(view)>=0||(view==="pharm"&&typeof PHS!=="undefined"&&PHS.tab==="plan")) render(); }   // the plan tab shows at once what another device has done
     if(now!==txt){ await gsReq("/gists/"+GS.cfg.id,{method:"PATCH", body:JSON.stringify({files:{[GS.FILE]:{content:now}}})}); }
     GS.state="synced"; GS.last=Date.now(); GS.err="";
     if(!GS.iv) GS.iv=setInterval(()=>{ if(GS.cfg && document.visibilityState==="visible") gsSync(); }, 120000);
