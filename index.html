@@ -11958,6 +11958,62 @@ const PH_PARA=[
  {h:"Coccidia",e:"Cystoisospora",w:"Toltrazuril; sulfadimethoxine, in Giardi Pet's Plus",ids:["p24","p25"],n:""},
  {h:"Toxoplasma",e:"",w:"Clindamycin",ids:["p103","p104","p105"],n:"It is on the antibiotic shelf."}
 ];
+
+// ── Which antibiotic first (6 Dec 2026). Lucas was asked at the clinic which ear drops to use first and why: the order of antibiotics by resistance risk.
+// By ACTIVE INGREDIENT, not by brand, and over every shelf: ear, eye and skin products carry antibiotics that are not on the antibiotics shelf (neomycin, polymyxin B, florfenicol...).
+// Categories: EMA/AMEG categorisation of antibiotics for use in animals (A Avoid, B Restrict, C Caution, D Prudence). B is quoted from the EMA press release; the class lists of A, C and D
+// from the EMA infographic. Rules: BSAVA Small Animal Formulary, 10th ed., Appendix "Guidelines for responsible antibacterial use" (PROTECT ME), and the EMA route-of-administration list.
+const PH_AMEG=[
+ {c:"D",w:"Prudence",col:"#4f8a6d",rule:"First choice whenever one of them would work. Still only when an antibiotic is needed at all.",acts:[
+   {a:"doxycycline",f:"tetracycline",ids:["p106","p107","p108"]},
+   {a:"oxytetracycline",f:"tetracycline",ids:["p169"]},
+   {a:"metronidazole",f:"nitroimidazole",ids:["p97","p98","p195","p215","p99"]},
+   {a:"dimetridazole",f:"nitroimidazole",ids:["p25"]},
+   {a:"sulfadimethoxine, sulfacetamide",f:"sulfonamides",ids:["p25","p70"]},
+   {a:"fusidic acid",f:"steroid antibacterial, for the skin",ids:["p200","p201","p50"]},
+   {a:"spectinomycin",f:"aminocyclitol",ids:["p231"]}],
+  n:"Amoxicillin without clavulanic acid and plain penicillin also belong here, but none is on the shelf: every amoxicillin of the clinic carries clavulanic acid."},
+ {c:"C",w:"Caution",col:"#b8860b",rule:"When nothing in D would work for this infection. Most first-line treatment of skin, wound, dental and urinary infections ends up here.",acts:[
+   {a:"amoxicillin + clavulanic acid",f:"potentiated penicillin",ids:["p92","p93","p94","p95","p96","p170"]},
+   {a:"cefalexin",f:"first-generation cephalosporin",ids:["p90","p91"]},
+   {a:"cefazolin",f:"first-generation cephalosporin, injectable",ids:["p232"]},
+   {a:"clindamycin",f:"lincosamide",ids:["p103","p104","p105"]},
+   {a:"lincomycin",f:"lincosamide",ids:["p231"]},
+   {a:"azithromycin",f:"macrolide",ids:["p100","p101","p102","p171"]},
+   {a:"spiramycin",f:"macrolide",ids:["p99"]},
+   {a:"gentamicin",f:"aminoglycoside, injectable",ids:["p168"]},
+   {a:"tobramycin",f:"aminoglycoside, eye drops",ids:["p82","p81","p206"]},
+   {a:"neomycin",f:"aminoglycoside, in ear and skin products",ids:["p64","p70","p202"]},
+   {a:"chloramphenicol",f:"amphenicol, eye ointment",ids:["p75"]},
+   {a:"florfenicol",f:"amphenicol, in ear drops",ids:["p66"]}],
+  n:"Panderm cream also carries gramicidin, a polypeptide that the EMA list does not name."},
+ {c:"B",w:"Restrict",col:"#c2571a",rule:"Critically important in human medicine. Only when nothing in C or D would work, and on culture and sensitivity wherever possible.",acts:[
+   {a:"marbofloxacin",f:"fluoroquinolone",ids:["p86","p87","p166","p65"]},
+   {a:"enrofloxacin",f:"fluoroquinolone",ids:["p89","p167"]},
+   {a:"cefovecin",f:"third-generation cephalosporin",ids:["p149"]},
+   {a:"ceftriaxone",f:"third-generation cephalosporin",ids:["p227"]},
+   {a:"polymyxin B",f:"polymyxin, in ear products",ids:["p68","p70"]}],
+  n:"Marboflex and the Optiflox eye drops are probably fluoroquinolones too; their packs have not been read."},
+ {c:"A",w:"Avoid",col:"#b03a2e",rule:"Not authorised as veterinary medicines in the EU. In a pet only in exceptional circumstances, never as a routine choice.",acts:[
+   {a:"ceftriaxone + tazobactam",f:"third-generation cephalosporin with a beta-lactamase inhibitor",ids:["p228"]}],
+  n:"Carbapenems (meropenem), vancomycin, linezolid, rifampicin and mupirocin are also in A; none is on the shelf. Promicef Tazo is sold here as a veterinary product, but by this list its combination is in the top category: a drug for a culture-proven need, to be asked about at the clinic."}];
+const PH_AMEG_RULES=[
+ "Is an antibiotic needed at all? Many problems are viral or settle on their own, and cleaning, drainage or an antiseptic may be enough.",
+ "Topical before systemic when the infection is on the surface (ear, eye, skin). Local treatment of one animal has the lowest impact on resistance of all routes, and it spares the gut flora.",
+ "Narrowest spectrum that covers the likely bacteria: D before C, C before B. A broader drug is not a stronger one; it only hits more of the normal flora.",
+ "Full dose and the shortest course that works. Under-dosing and long courses select resistance.",
+ "Culture before starting when the course will pass a week, when resistance is likely (hospital infections, earlier courses) and in life-threatening infections.",
+ "If the first antibiotic fails, culture: do not move on to another one blindly.",
+ "The exception to “narrow first”: a life-threatening infection starts with broad cover and is narrowed as soon as the culture is back.",
+ "A product with several antibiotics counts as its highest one: Amacin (sulfacetamide D, neomycin C, polymyxin B B) counts as B; Linco-Spectin and Metromicina count as C."];
+const PH_AMEG_SITES=[
+ {h:"Ears",t:"Cytology and a look at the eardrum, then cleaning. Mites alone: drops without antibiotic. Cocci or yeast: florfenicol or neomycin drops (C); polymyxin B with miconazole is B on the list, although as ear drops it is a local treatment. Rods, chronic or failed cases: culture, Tris-EDTA flush, then marbofloxacin drops (B). Aminoglycosides and polymyxin are avoided when the eardrum is ruptured."},
+ {h:"Eyes",t:"Chloramphenicol (C) for a simple bacterial conjunctivitis or a superficial ulcer; tobramycin (C) when Gram-negative bacteria or an infected ulcer are suspected. Never a steroid combination on an ulcer."},
+ {h:"Skin, wounds, bites, abscesses",t:"Surface infection: chlorhexidine or fusidic acid cream (D). Deeper: cefalexin, amoxicillin + clavulanic acid or clindamycin (C). A fluoroquinolone (B) only on culture."},
+ {h:"Mouth and teeth",t:"Metronidazole (D), alone or with spiramycin; clindamycin or amoxicillin + clavulanic acid (C)."},
+ {h:"Respiratory, tick-borne, Chlamydia, Mycoplasma haemofelis",t:"Doxycycline (D)."},
+ {h:"Urinary",t:"Amoxicillin + clavulanic acid (C) is the lowest option on this shelf. Fluoroquinolones (B) for the kidney or prostate, on culture. Cefovecin (B) only when tablets are impossible and 14 days are needed."},
+ {h:"Around surgery",t:"Cefazolin (C) into the vein before the incision, only in operations that call for it: it does not replace asepsis."}];
 // ===== Clinic charts & guides (Tools): the dose charts, lists and posters on the clinic's walls, from Lucas's photos of 30 Nov 2026 =====
 // The charts were read from the photos and reduced to their rule (ml per kg). Nothing here carries the clinic's name. Comments marked "note" are study notes, not the clinic's text.
 // cols: [name, what it is, dose, ml per kg]
@@ -13252,13 +13308,22 @@ function phPlanHtml(){ const S=phPlanSt(), all=PH_PLAN.reduce((a,d)=>a.concat(ph
   const fam=PH_FAM.map(f=>`<div style="padding:9px 0;border-top:1px solid var(--line)"><p style="font-size:14.5px;margin:0 0 2px"><b>${esc(f.h)}</b> <span class="muted" style="font-size:13px">· ${esc(f.a)}</span></p><p style="font-size:13.5px;line-height:1.45;margin:0 0 4px">${f.ids.map(id=>phById(id)).filter(Boolean).map(x=>esc(phShort(x))).join(", ")}</p><p class="muted" style="font-size:13px;line-height:1.45;margin:0">${esc(f.n)}</p></div>`).join("");
   const spec=`<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:12.5px;width:100%"><tr><th style="text-align:left;padding:5px 4px">Product</th>${PH_SPEC_COLS.map(c=>`<th style="padding:5px 3px" title="${c[1]}">${c[0]}</th>`).join("")}</tr>${PH_SPEC.map(r=>{ const x=phById(r.id); return x?`<tr style="border-top:1px solid var(--line)"><td style="padding:6px 4px;line-height:1.3"><b>${esc(phShort(x))}</b><br><span style="font-size:12px">${esc(x.a)}</span><br><span class="muted">${esc([r.sp,r.x].filter(Boolean).join(" · "))}</span></td>${PH_SPEC_COLS.map(c=>`<td style="text-align:center;padding:6px 3px;color:var(--sage);font-weight:800">${r.c.indexOf(c[0])>=0?"✓":""}</td>`).join("")}</tr>`:""; }).join("")}</table></div><p class="muted" style="font-size:12.5px;line-height:1.45;margin:8px 0 0">${PH_SPEC_COLS.map(c=>`<b>${c[0]}</b> ${c[1].toLowerCase()}`).join(" · ")}. Under each name, what the product contains. From the indications on the library cards and the formulary; weight bands and minimum ages are on each pack.</p>`;
   const para=`<table style="border-collapse:collapse;font-size:13px;width:100%"><tr><th style="text-align:left;padding:5px 4px;width:32%">Parasite</th><th style="text-align:left;padding:5px 4px">What works against it</th></tr>${PH_PARA.map(r=>`<tr style="border-top:1px solid var(--line);vertical-align:top"><td style="padding:7px 4px;line-height:1.35"><b>${esc(r.h)}</b>${r.e?`<br><span class="muted" style="font-size:12px">${esc(r.e)}</span>`:""}</td><td style="padding:7px 4px;line-height:1.4">${esc(r.w)}.<br><span class="muted" style="font-size:12.5px"><b>On the shelf:</b> ${r.ids.map(id=>phById(id)).filter(Boolean).map(x=>esc(phShort(x))).join(", ")}.</span>${r.n?`<br><span style="font-size:12.5px">${esc(r.n)}</span>`:""}</td></tr>`).join("")}</table><p class="muted" style="font-size:12.5px;line-height:1.45;margin:8px 0 0">Which drug acts on which parasite is taken from the BSAVA Small Animal Formulary (10th edition). The products are the ones of the library that contain those drugs: whether a product is licensed for a parasite, and in which species, is in the next table and on its pack.</p>`;
+  const names=ids=>ids.map(id=>phById(id)).filter(Boolean).map(x=>esc(phShort(x))).join(", ");
+  const ord=`<p style="font-size:13.5px;line-height:1.5;margin:0 0 8px">The European Medicines Agency sorts antibiotics for animals into four categories by how much their use threatens the antibiotics that people depend on. The order of use runs from D to A: start in D, move up only when nothing lower would work. The list is by active ingredient and covers every shelf, ear, eye and skin products included.</p>
+    ${PH_AMEG.map(c=>`<div style="border-top:1px solid var(--line);padding:10px 0 4px"><div class="row" style="gap:9px;align-items:center"><span style="flex:none;width:30px;height:30px;border-radius:50%;background:${c.col};color:#fff;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center">${c.c}</span><div><b style="font-size:15px">Category ${c.c}: ${c.w}</b></div></div>
+      <p style="font-size:13.5px;line-height:1.45;margin:6px 0 6px">${esc(c.rule)}</p>
+      ${c.acts.map(r=>`<p style="font-size:13.5px;line-height:1.4;margin:0 0 6px"><b>${esc(r.a)}</b> <span class="muted" style="font-size:12.5px">· ${esc(r.f)}</span><br><span class="muted" style="font-size:12.5px">In: ${names(r.ids)}</span></p>`).join("")}
+      ${c.n?`<p class="muted" style="font-size:12.5px;line-height:1.45;margin:2px 0 6px">${esc(c.n)}</p>`:""}</div>`).join("")}
+    <div style="border-top:1px solid var(--line);padding:10px 0 2px"><b style="font-size:14.5px">The rules behind the order</b>${PH_AMEG_RULES.map((t,i)=>`<p style="font-size:13.5px;line-height:1.45;margin:6px 0 0">${i+1}. ${esc(t)}</p>`).join("")}</div>
+    <div style="border-top:1px solid var(--line);margin-top:10px;padding:10px 0 2px"><b style="font-size:14.5px">By problem, with what is on the shelf</b>${PH_AMEG_SITES.map(r=>`<p style="font-size:13.5px;line-height:1.45;margin:6px 0 0"><b>${esc(r.h)}.</b> ${esc(r.t)}</p>`).join("")}</div>
+    <p class="muted" style="font-size:12.5px;line-height:1.45;margin:10px 0 0">Categories: EMA categorisation of antibiotics for use in animals (AMEG). Rules: the EMA list of routes and the BSAVA Small Animal Formulary appendix on responsible antibacterial use. “By problem” is a study summary built from the uses on the library cards, written by Claude and not reviewed by a vet: the clinic's own first-line policy decides.</p>`;
   const sheet=(k,h,body)=>`<div class="card c-tools" id="phsheet_${k}" style="padding:12px 14px"><div class="row space" data-act="phplansheett" data-s="${k}" style="cursor:pointer"><h3 style="margin:0">${PHS.psheet&&PHS.psheet[k]?"▾":"▸"} ${h}</h3></div>${PHS.psheet&&PHS.psheet[k]?`<div style="margin-top:8px">${body}</div>`:""}</div>`;
   return `<div class="hero"><h2>Three-day plan for the pharmacy</h2><p class="muted" style="margin:6px 0 0">An intensive plan for the ${phTest().length} products and ${PHARM_SIGNS.length} situations of the test, with the weight on antibiotics and antiparasitics: they take the first day and are tested again on the other two. ${done} of ${all.length} steps done.</p></div>
     <div class="card c-tools" style="padding:12px 14px"><h3 style="margin:0 0 6px">How to study a shelf</h3><p style="font-size:13.5px;line-height:1.5;margin:0 0 5px">1. Read the cards and group the brands by active ingredient: many brands repeat the same drug.</p><p style="font-size:13.5px;line-height:1.5;margin:0 0 5px">2. Take the test and repeat the ones you missed until none is left.</p><p style="font-size:13.5px;line-height:1.5;margin:0 0 5px">3. A test step ticks itself when the first pass reaches its goal. Any step can also be ticked by hand.</p><p class="muted" style="font-size:12.5px;line-height:1.45;margin:6px 0 0">Learn only the doses marked “Label dose” or “Formulary dose”. The situations of “What to give” were written by Claude and have not been reviewed by a vet: where the clinic does something else, the clinic is right.</p></div>
     ${PH_PLAN.map(d=>{ const sts=phPlanAll(d), n=sts.filter(st=>phPlanDone(S,st.id)).length, op=!!PHS.pday[d.id];
       return `<div class="card c-tools" style="padding:12px 14px"><div class="row space" data-act="phplanday" data-s="${d.id}" style="cursor:pointer;align-items:center"><div style="min-width:0"><span class="section-label" style="margin:0">${op?"▾":"▸"} ${d.h}</span><h3 style="margin:2px 0 0">${esc(d.t)}</h3></div><span class="chip ${n===sts.length?"":"gray"}">${n}/${sts.length}</span></div>
         ${op?`<p class="muted" style="font-size:13px;line-height:1.45;margin:8px 0 4px">${esc(d.p)}</p>${d.blocks.map(b=>`<p style="font-size:13px;font-weight:800;margin:12px 0 4px">${esc(b.h)}</p>${b.steps.map(row).join("")}`).join("")}`:""}</div>`; }).join("")}
-    ${sheet("abx","Antibiotic families on the shelf",fam)}${sheet("pk","Parasites and what works against them",para)}${sheet("par","What each antiparasitic covers",spec)}
+    ${sheet("ord","Which antibiotic first: categories D to A",ord)}${sheet("abx","Antibiotic families on the shelf",fam)}${sheet("pk","Parasites and what works against them",para)}${sheet("par","What each antiparasitic covers",spec)}
     <div class="actions" style="justify-content:center"><button class="btn ghost small" data-act="phplanreset">${PHS.preset?"Tap again to clear every tick and score":"Start the plan again"}</button></div>`; }
 function renderPharm(){
   topbar("Clinic pharmacy"); backTo("tools"); $("topprog").innerHTML="";
