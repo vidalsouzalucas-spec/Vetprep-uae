@@ -1,5 +1,5 @@
-const CACHE="vetprep-978239eaf7";
-const ASSETS=["./","./index.html","./pharm.json","./manifest.webmanifest","./icon-192-v2.png","./icon-512-v2.png","./apple-touch-icon-v2.png"];
+const CACHE="vetprep-43d8ba184a";
+const ASSETS=["./","./index.html","./pharm.json","./actives.json","./manifest.webmanifest","./icon-192-v2.png","./icon-512-v2.png","./apple-touch-icon-v2.png"];
 self.addEventListener("install", e=>{ e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(u=>new Request(u,{cache:"reload"})))).then(()=>self.skipWaiting())); });
 const PHOTOS="vetprep-breeds", PHOTO_HOSTS=["images.dog.ceo"];
 self.addEventListener("activate", e=>{ e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k!==PHOTOS).map(k=>caches.delete(k)))).then(()=>self.clients.claim())); });
