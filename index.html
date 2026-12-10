@@ -277,6 +277,11 @@ header.top{-webkit-backdrop-filter:blur(8px);padding-top:max(12px,env(safe-area-
 .zoomov.wide img{max-width:none;max-height:none;height:62vh;width:auto}
 .zoomov.wide::after{content:"Swipe sideways to see both views · tap to close";position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));text-align:center;color:#cfd6d4;font-size:12.5px;pointer-events:none}
 /* computer layout */
+/* flashcards: the product panel on the left, the card on the right; one above the other on a narrow screen */
+.fcsplit{display:flex;gap:12px;align-items:flex-start}.fcsplit>.fcside{flex:0 0 330px;max-width:330px;min-width:0}.fcsplit>.fcmain{flex:1 1 0;min-width:0}
+@media (max-width:820px){.fcsplit{flex-direction:column}.fcsplit>.fcside{flex:none;max-width:none;width:100%}.fcsplit>.fcmain{width:100%}}
+@media (max-width:820px){.fcside img{max-height:210px!important}}
+.fcp{border:0;cursor:pointer;font-family:inherit;margin:4px 2px 0}
 .kbhint{display:none}
 @media (min-width:1000px){
 .app{max-width:1200px}
@@ -13368,7 +13373,7 @@ function phPlanHtml(){ const S=phPlanSt(), all=PH_PLAN.reduce((a,d)=>a.concat(ph
     <div class="actions" style="justify-content:center"><button class="btn ghost small" data-act="phplanreset">${PHS.preset?"Tap again to clear every tick and score":"Start the plan again"}</button></div>`; }
 // ===== DRUG FLASHCARDS (Tools): one card for each active ingredient of the clinic formulary. Front: the name and the clinic products that carry it. Back: dose, what it does, contraindications and cautions, interactions. =====
 // Three ways: "r" study with spaced repetition (state in the synced store, see below), "q" test (random, marked) and "s" looking through the cards in order. The "did not know" pile, the studied marks and the place when looking through are kept on this device (localStorage vp_fc).
-const FC={scr:"menu",fq:"",one:null,grps:[],left:{},seen:{},clr:false,per:10,q:[],rpos:0,done:{fin:0,nw:0,rv:0,ag:0},rst:false,sk:null,list:[],pos:0,shown:false,ok:0,n:0,miss:[],init:false};
+const FC={scr:"menu",fq:"",one:null,prod:null,grps:[],left:{},seen:{},clr:false,per:10,q:[],rpos:0,done:{fin:0,nw:0,rv:0,ag:0},rst:false,sk:null,list:[],pos:0,shown:false,ok:0,n:0,miss:[],init:false};
 function fcInit(){ if(FC.init) return; FC.init=true; try{ const p=JSON.parse(localStorage.getItem("vp_fc")||"null"); if(p){ if(Array.isArray(p.grps)) FC.grps=p.grps.filter(g=>PHARM_GROUPS.indexOf(g)>=0); if(p.left&&typeof p.left==="object") Object.keys(p.left).forEach(k=>{ if(phAc(k)) FC.left[k]=1; }); if(typeof p.sk==="string"&&phAc(p.sk)) FC.sk=p.sk; if(FC_NEW.indexOf(p.per)>=0) FC.per=p.per; if(p.seen&&typeof p.seen==="object") Object.keys(p.seen).forEach(k=>{ if(phAc(k)) FC.seen[k]=1; });
     /* once: what had been seen before the marks existed */ if(!p.m){ const L=fcPool().map(a=>a.k), i=L.indexOf(FC.sk); for(let j=0;j<=i;j++) FC.seen[L[j]]=1; Object.keys(FC.left).forEach(k=>{ FC.seen[k]=1; }); fcSave(); } } }catch(e){} }
 function fcSave(){ try{ localStorage.setItem("vp_fc",JSON.stringify({grps:FC.grps,left:FC.left,sk:FC.sk,seen:FC.seen,per:FC.per,m:1})); }catch(e){} }
@@ -13378,7 +13383,14 @@ function fcLeft(){ return fcPool().filter(a=>FC.left[a.k]); }
 function fcSeen(){ return fcPool().filter(a=>FC.seen[a.k]); }   // studied = seen: shown in "Study", or turned in the test
 function fcSee(k){ if(k&&phAc(k)) FC.seen[k]=1; }
 function fcStart(arr){ FC.list=phShuffle(arr.map(a=>a.k)); FC.pos=0; FC.shown=false; FC.ok=0; FC.n=0; FC.miss=[]; FC.scr=FC.list.length?"q":"menu"; }
-function fcFront(a){ const shelf=a.ids.map(phById).filter(Boolean).map(phShort); return `<div style="border:1.5px dashed var(--line2);border-radius:12px;padding:14px 12px;margin:0 0 12px;text-align:center"><div class="muted" style="font-size:12px;margin-bottom:4px">Active ingredient</div><div style="font-size:21px;font-weight:800;line-height:1.3">${esc(a.n)}</div>${shelf.length?`<div class="muted" style="font-size:12.5px;line-height:1.4;margin-top:6px">On the shelf: ${esc(shelf.slice(0,4).join(", "))}${shelf.length>4?" and "+(shelf.length-4)+" more":""}</div>`:""}</div>`; }
+function fcFront(a){ const P=a.ids.map(phById).filter(Boolean); return `<div style="border:1.5px dashed var(--line2);border-radius:12px;padding:14px 12px;margin:0 0 12px;text-align:center"><div class="muted" style="font-size:12px;margin-bottom:4px">Active ingredient</div><div style="font-size:21px;font-weight:800;line-height:1.3">${esc(a.n)}</div>${P.length?`<div style="margin-top:6px;line-height:1.4"><span class="muted" style="font-size:12.5px">On the shelf (tap one to see it):</span><br>${P.map(x=>`<button class="chip fcp${FC.prod===x.id?"":" gray"}" data-act="fcprod" data-s="${x.id}">${esc(phShort(x))}</button>`).join("")}</div>`:""}</div>`; }
+// the product whose name was pressed on the card: its own data (not the formulary text, which is the back of the card)
+function fcProdHtml(x){ const line=(l,v)=>v&&v!=="-"?`<p style="font-size:13.5px;line-height:1.5;margin:0 0 6px"><b>${l}.</b> ${esc(v)}</p>`:"";
+  return `<div class="card c-tools" style="padding:10px 12px"><div class="row" style="gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><b style="font-size:15px;line-height:1.3;display:block">${esc(x.n)}</b><span class="muted" style="font-size:13px;line-height:1.35;display:block">${esc(x.a)}${x.s&&x.s!=="-"?" · "+esc(x.s):""}</span></div><button class="btn ghost small" data-act="fcprod" data-s="${x.id}" aria-label="Close the product">✕</button></div>
+    <div style="margin-top:8px">${phPic(x,true)}</div>
+    <div style="margin-top:10px"><p style="margin:0 0 6px"><span class="chip gray" style="font-size:11.5px">${esc(x.g)}</span>${x.h?` <span class="chip gray" style="font-size:11.5px">🧑 Human medicine</span>`:""}</p>${line("What it is for",x.u)}${line("Form",x.f)}${line("Species on the label",x.sp)}${x.d&&x.d!=="-"?(x.ls?`<p style="font-size:13.5px;line-height:1.5;margin:0 0 2px"><b>${x.lf?"Formulary dose":"Label dose"}.</b> ${esc(x.d)}</p><p class="muted" style="font-size:12.5px;line-height:1.4;margin:0 0 6px">✔ Checked against: ${esc(x.ls)}</p>`:`<p style="font-size:13.5px;line-height:1.5;margin:0 0 6px"><b>Dose to verify (from memory).</b> ${esc(x.d)}</p>`):""}${line("Notes",x.no)}${PH_K[x.k]?`<p class="muted" style="font-size:12.5px;line-height:1.45;margin:6px 0 0">${PH_K[x.k]}</p>`:""}</div>
+    <div class="actions" style="margin:10px 0 0;justify-content:center"><button class="btn ghost small" data-act="fcprodgo" data-s="${x.id}">💊 Open it in Clinic pharmacy</button></div></div>`; }
+function fcCur(){ return FC.scr==="r"?(FC.q[FC.rpos]||{}).k:FC.scr==="q"||FC.scr==="s"?FC.list[FC.pos]:FC.scr==="one"?FC.one:null; }   // the card on screen
 function fcBack(a){ const C=PH_CARD[a.k]||[], br=t=>esc(t).replace(/\n/g,"<br>"), sec=(t,v)=>v?`<p style="margin:10px 0 0"><b>${t}</b><br>${br(v)}</p>`:"";
   return `<div style="border:1px solid var(--line);border-radius:12px;padding:2px 12px 10px;font-size:14.5px;line-height:1.5">${sec("Dose"+(a.sp?" ("+esc(a.sp)+")":""),a.d)}${sec("What it does",a.uf||a.u)}${sec("Contraindications and cautions",C[0])}${sec("Unwanted interactions",C[1])}<p class="muted" style="font-size:12px;line-height:1.4;margin:10px 0 0">Source: ${esc(a.src||"clinic formulary")}</p></div>`; }
 // ---- spaced repetition. store.x.fc[name of the active] = {i: days to the next review (0 = still being learned), d: day number it is due, f: day it was first studied, n: times known, l: times forgotten, u: when}.
@@ -13469,7 +13481,10 @@ function fcKey(k){ if(FC.scr!=="s"&&FC.scr!=="q"&&FC.scr!=="r") return false; FC
   return true; }
 function fcKb(){ if(FC.kb) return true; try{ return !!(window.matchMedia&&window.matchMedia("(hover:hover) and (pointer:fine)").matches); }catch(e){ return false; } }
 function fcK(n){ return fcKb()?`<span style="opacity:.6;font-size:12px;font-weight:600;margin-left:7px;border:1px solid currentColor;border-radius:5px;padding:0 5px">${n}</span>`:""; }
-function renderCards(){ fcInit(); topbar("Drug flashcards"); backTo("tools"); $("topprog").innerHTML=""; $("main").innerHTML=fcHtml();
+function renderCards(){ fcInit(); topbar("Drug flashcards"); backTo("tools"); $("topprog").innerHTML=""; let h=fcHtml();
+  const ca=phAc(fcCur()), px=FC.prod&&ca&&ca.ids.indexOf(FC.prod)>=0?phById(FC.prod):null; if(!px) FC.prod=null;   // the panel belongs to the card on screen: it closes when the card changes
+  if(px) h=`<div class="fcsplit"><div class="fcside">${fcProdHtml(px)}</div><div class="fcmain">${h}</div></div>`;
+  $("main").innerHTML=h; if(px&&typeof phFallback==="function") phFallback();
   searchBind("fcsearch", v=>{ FC.fq=v; }, renderCards); const si=$("fcsearch"); if(si) si.addEventListener("keydown", e=>{ if(e.key==="Enter"){ const F=fcFind(FC.fq); if(F.length){ e.preventDefault(); fcAct("fcone",{s:F[0].a.k}); } } }); }
 function fcAct(a,d){
   switch(a){
@@ -13482,6 +13497,8 @@ function fcAct(a,d){
     case "fcmark": if(FC.scr==="q"&&FC.shown){ const k=FC.list[FC.pos]; FC.n++; if(d.s==="1"){ FC.ok++; delete FC.left[k]; } else { FC.miss.push(k); FC.left[k]=1; } fcSave(); FC.pos++; FC.shown=false; if(FC.pos>=FC.list.length) FC.scr="end"; window.scrollTo(0,0); render(); } return true;
     case "fcmiss": fcStart(FC.miss.map(phAc).filter(Boolean)); window.scrollTo(0,0); render(); return true;
     case "fcmenu": FC.scr="menu"; FC.clr=false; FC.rst=false; window.scrollTo(0,0); render(); return true;
+    case "fcprod": { FC.prod=FC.prod===d.s?null:(phById(d.s)?d.s:null); if(FC.prod&&!phReady()){ try{ phLoad().then(()=>{ if(view==="cards"&&FC.prod) render(); }).catch(()=>{}); }catch(e){} } render(); try{ if(FC.prod&&window.innerWidth<=820) window.scrollTo(0,0); }catch(e){}   /* narrow screen: the panel is above the card */ return true; }
+    case "fcprodgo": { const x=phById(d.s); if(x){ PHS.tab="lib"; PHS.q=x.n.split(" (")[0]; PHS.open[x.id]=true; PHS.pone=null; go("pharm"); } return true; }
     case "fcone": if(phAc(d.s)){ FC.one=d.s; FC.scr="one"; fcSee(d.s); fcSave(); window.scrollTo(0,0); render(); } return true;
     case "fcrun": FC.rst=false; FC.clr=false; fcRun(d.s==="more"?FC.per:0); window.scrollTo(0,0); render(); return true;
     case "fcgo": if(FC.scr==="r"&&FC.shown){ fcGrade(d.s==="1"); window.scrollTo(0,0); render(); } return true;
