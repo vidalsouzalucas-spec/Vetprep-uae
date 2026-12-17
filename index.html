@@ -13230,14 +13230,14 @@ function planAct(a,d){ if(a==="planopen"){ PLS.open[d.s]=!PLS.open[d.s]; render(
 // ===== CLINIC PHARMACY (Tools): library of what is on the clinic's shelves, with a picture of each pack, and a test =====
 // In the single-file build the pictures are inline in PHARM_IMG. In the claude.ai artifact they travel beside the page in pharm.json and are fetched on first use.
 const PHS={tab:"lib",q:"",open:{},grp:{},msg:"",pf:"rev",pn:12,pone:null,pmsg:"",plist:""};
-const PHQ={scr:"menu",mode:"mix",show:"mixp",typed:false,grps:[],list:[],pos:0,sel:null,ans:null,opts:[],right:0,ok:0,n:0,miss:[]};
+const PHQ={scr:"menu",mode:"mix",show:"mixp",typed:false,num:20,grps:[],list:[],pos:0,sel:null,ans:null,opts:[],right:0,ok:0,n:0,miss:[]};
 // the three choices of the test menu are kept on this device
 // 14 Dec 2026: the formulary also has active ingredients that are on no product of the shelves (insulin, propofol, gabapentin...). They are one more "shelf" for the flashcards and for the two formulary modes of the test.
 const PH_OFF="Not on the shelves";
 function phHas(a){ return !!a.sh||a.ids.some(id=>!!phById(id)); }   /* sh: in the clinic by its shelf of use, with no product card yet */
 function phGr(){ return PHQ.grps.filter(g=>g!==PH_OFF); }
-function phPrefSave(){ try{ localStorage.setItem("vp_phq",JSON.stringify({mode:PHQ.mode,show:PHQ.show,typed:PHQ.typed,grps:PHQ.grps})); }catch(e){} }
-(function(){ try{ const p=JSON.parse(localStorage.getItem("vp_phq")||"null"); if(p){ if(["a","u","s","mix","d","f"].indexOf(p.mode)>=0) PHQ.mode=p.mode; if(["pic","name","mixp"].indexOf(p.show)>=0) PHQ.show=p.show; PHQ.typed=!!p.typed; if(Array.isArray(p.grps)) PHQ.grps=p.grps.filter(g=>g===PH_OFF||(typeof PHARM_GROUPS!=="undefined"&&PHARM_GROUPS.indexOf(g)>=0)); } }catch(e){} })();
+function phPrefSave(){ try{ localStorage.setItem("vp_phq",JSON.stringify({mode:PHQ.mode,show:PHQ.show,typed:PHQ.typed,num:PHQ.num,grps:PHQ.grps})); }catch(e){} }
+(function(){ try{ const p=JSON.parse(localStorage.getItem("vp_phq")||"null"); if(p){ if(["a","u","s","mix","d","f"].indexOf(p.mode)>=0) PHQ.mode=p.mode; if(["pic","name","mixp"].indexOf(p.show)>=0) PHQ.show=p.show; PHQ.typed=!!p.typed; if(p.num==="all"||(typeof p.num==="number"&&p.num>=1&&p.num<=9999)) PHQ.num=p.num==="all"?"all":Math.floor(p.num); if(Array.isArray(p.grps)) PHQ.grps=p.grps.filter(g=>g===PH_OFF||(typeof PHARM_GROUPS!=="undefined"&&PHARM_GROUPS.indexOf(g)>=0)); } }catch(e){} })();
 // ---- typed answers for "What to give": the brand on the shelf or the active ingredient, in English or Spanish, spelling close enough ----
 const PH_STOP=new Set("oral,suspension,tablets,tablet,injectable,injection,solution,spray,drops,drop,forte,plus,flavoured,flavour,chewable,ointment,cream,syrup,powder,paste,pump,sodium,sodica,hydrochloride,hidrochloride,acid,acido,with,para,dogs,cats,otic,ophthalmic,human,recombinant,feline,live,inactivated,total,verde,pets,spot,microgram".split(","));
 const PH_ALIAS={lignocaine:"lidocaine",lignocaina:"lidocaine",lidocaina:"lidocaine",torbugesic:"butorgesic",domitor:"medetin",ketamina:"ketamine",metadona:"methadone",buprenorfina:"buprenorphine",xilacina:"xylazine",xilazina:"xylazine",medetomidina:"medetomidine",dexmedetomidina:"dexmedetomidine",acepromacina:"acepromazine",atipamezol:"atipamezole",bupivacaina:"bupivacaine",apomorfina:"apomorphine",lactulosa:"lactulose",codeina:"codeine",cefixima:"cefixime",amoxicilina:"amoxicillin",butorfanol:"butorphanol",cotrimoxazol:"trimoxazole",cotrimoxazole:"trimoxazole",potasio:"potassium",potasico:"potassium",calcio:"calcium",calcico:"calcium",cloruro:"chloride",bromuro:"bromide",fenobarbital:"phenobarbital",gluconato:"gluconate",carbon:"charcoal",activado:"activated",epinefrina:"adrenaline",epinephrine:"adrenaline",metimazol:"thiamazole",methimazole:"thiamazole",tiamazol:"thiamazole",cloranfenicol:"chloramphenicol",ciclosporina:"ciclosporin",ciclosporine:"ciclosporin",lignocaine:"lidocaine",eritropoietina:"erithropoietin",epo:"erithropoietin",trivalente:"trivalent",panleucopenia:"panleukopenia"};
@@ -13264,6 +13264,11 @@ function phJudge(s,txt){ const toks=phToks(txt), okK=new Map(), dK=new Set();
   if(!hit&&!foreign) for(const id of s.ok){ const ing=phToks(phById(id).a); if(ing.length&&ing.every(k=>got.has(k))){ hit=id; break; } }
   return {ok:!!hit&&!foreign, hit:hit, foreign:foreign}; }
 function phQuizBind(){
+  const num=$("phqnum"); if(num){ const n=phCount();
+    num.addEventListener("input",()=>{ const v=parseInt(num.value,10); if(!(v>=1)) return; PHQ.num=v>=n?"all":v; phPrefSave(); const go=$("phqgo"); if(go) go.textContent=phNumLabel(n);
+      document.querySelectorAll('#main [data-act="phqnum"]').forEach(b=>b.classList.toggle("on",b.dataset.s==="all"?phNum(n)>=n:PHQ.num===+b.dataset.s)); });
+    num.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); act("phqstart",{s:"go"}); } });
+    num.addEventListener("change",()=>{ const v=parseInt(num.value,10); if(!(v>=1)) num.value=phNum(n)>=n?"":PHQ.num; else if(v>n) num.value=""; }); }
   const inp=$("phqtxt"); if(inp){ inp.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); phCheck(false); } }); try{ inp.focus({preventScroll:true}); }catch(e){} } }
 function phCheck(skip){ if(PHQ.ans) return; const it=PHQ.list[PHQ.pos]; if(!it||it.k!=="s"||!it.typed) return; const inp=$("phqtxt"), txt=inp?inp.value.trim():""; if(!txt&&!skip) return;
   const s=PHARM_SIGNS.find(z=>z.id===it.id), j=skip?{ok:false,hit:null}:phJudge(s,txt); PHQ.ans={txt:skip?"":txt,ok:j.ok,hit:j.hit,skip:!!skip}; PHQ.n++; if(j.ok) PHQ.ok++; else PHQ.miss.push(it); render(); }
@@ -13556,13 +13561,19 @@ function phActs(m){ const G=phGr(), off=PHQ.grps.indexOf(PH_OFF)>=0; return PH_D
 function phCount(){ const m=PHQ.mode; if(m==="d"||m==="f") return phActs(m).length; return m==="s"?phScen().length:m==="mix"?phPool().length+phScen().length:phPool().length; }
 // the questions of one run: {k:"a" ingredient | "u" what it is for | "s" what to give, id, pic: shown with its picture or by name only}
 function phItems(all){ const P=phShuffle(phPool()), S=phShuffle(phScen()).map(s=>({k:"s",id:s.id})), m=PHQ.mode; let it;
-  if(m==="d"||m==="f"){ it=phShuffle(phActs(m)).map(a=>({k:m,id:a.k,pic:false,typed:m==="d"&&PHQ.typed})); return all?it:it.slice(0,20); }
+  // 17 Dec 2026: true = all of them, a number = that many (it was 20 or all); in "All three" about a third are situations, as the 7 of 20 were
+  const N=all===true?Infinity:typeof all==="number"&&all>=1?Math.floor(all):20;
+  if(m==="d"||m==="f"){ it=phShuffle(phActs(m)).map(a=>({k:m,id:a.k,pic:false,typed:m==="d"&&PHQ.typed})); return it.slice(0,N); }
   if(m==="s") it=S;
-  else if(m==="mix"){ const pr=P.map(x=>({k:phGives(x)||Math.random()<0.5?"u":"a",id:x.id})), ns=all?S.length:Math.min(S.length,7); it=all?pr.concat(S):pr.slice(0,20-ns).concat(S.slice(0,ns)); }
+  else if(m==="mix"){ const pr=P.map(x=>({k:phGives(x)||Math.random()<0.5?"u":"a",id:x.id}));
+    if(N===Infinity) it=pr.concat(S); else { let ns=Math.min(S.length,Math.round(N*7/20)); const np=Math.min(pr.length,N-ns); ns=Math.min(S.length,N-np); it=pr.slice(0,np).concat(S.slice(0,ns)); } }
   else it=P.map(x=>({k:m==="a"&&phGives(x)?"u":m,id:x.id}));
-  it=phShuffle(it); if(!all) it=it.slice(0,20);
+  it=phShuffle(it).slice(0,N);
   it.forEach(i=>{ i.pic=i.k==="s"||(phById(i.id)||{}).np?false:PHQ.show==="pic"?true:PHQ.show==="name"?false:Math.random()<0.5; if(i.k==="s") i.typed=PHQ.typed&&!PHARM_SIGNS.find(z=>z.id===i.id).nt; });
   return it; }
+// how many questions the next run has, out of the n there are
+function phNum(n){ return PHQ.num==="all"||PHQ.num>=n?n:Math.max(1,PHQ.num); }
+function phNumLabel(n){ return !n?"Nothing on this shelf":phNum(n)>=n?(n===1?"Start: the only question":"Start: all "+n+" questions"):"Start: "+phNum(n)+" of "+n+", at random"; }
 function phStart(items){ PHQ.list=phShuffle(items).map(i=>({k:i.k,id:i.id,pic:i.pic,typed:!!i.typed})); PHQ.pos=0; PHQ.sel=null; PHQ.ok=0; PHQ.n=0; PHQ.miss=[]; PHQ.scr=PHQ.list.length?"q":"menu"; phSet(); }
 function phSet(){ const it=PHQ.list[PHQ.pos]; if(!it){ PHQ.scr="end"; return; } PHQ.sel=null; PHQ.ans=null;
   if(it.k==="s"){ const s=PHARM_SIGNS.find(z=>z.id===it.id), ok=phShuffle(s.ok)[0], seen=new Set(), ds=[];
@@ -13584,7 +13595,9 @@ function phQuizHtml(){
         ${PHQ.mode==="s"||PHQ.mode==="mix"?`<div class="section-label" style="margin:12px 0 6px">How you answer “What to give”</div>${seg("phqtyped",PHQ.typed?"1":"0",[["0","Choose from four"],["1","I write the drug"]])}${PHQ.typed?`<p class="muted" style="font-size:12.5px;line-height:1.45;margin:6px 0 0">You read the signs and write the brand on the shelf or the active ingredient, in English or Spanish. Small spelling slips are accepted, and you can overrule the marking.</p>`:""}`:""}
         ${PHQ.mode==="d"?`<div class="section-label" style="margin:12px 0 6px">How you answer the doses</div>${seg("phqtyped",PHQ.typed?"1":"0",[["0","Choose from four"],["1","From memory"]])}${PHQ.typed?`<p class="muted" style="font-size:12.5px;line-height:1.45;margin:6px 0 0">You say the dose to yourself, uncover the formulary and mark whether you knew it. The whole dose text is shown, every species and indication.</p>`:""}`:""}
         <div class="section-label" style="margin:12px 0 6px">Which shelves</div><div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn small ${PHQ.grps.length?"ghost":""}" data-act="phqgrp" data-s="All">All (${T.length})</button>${gs.map(g=>`<button class="btn small ${PHQ.grps.indexOf(g)>=0?"":"ghost"}" data-act="phqgrp" data-s="${esc(g)}">${PHQ.grps.indexOf(g)>=0?"✓ ":""}${esc(g)} (${T.filter(x=>x.g===g).length})</button>`).join("")}${(PHQ.mode==="d"||PHQ.mode==="f")&&PH_DOSE.some(a=>!phHas(a))?`<button class="btn small ${PHQ.grps.indexOf(PH_OFF)>=0?"":"ghost"}" data-act="phqgrp" data-s="${PH_OFF}">${PHQ.grps.indexOf(PH_OFF)>=0?"✓ ":""}${PH_OFF} (${PH_DOSE.filter(a=>!phHas(a)).length} active ingredients)</button>`:""}</div><p class="muted" style="font-size:12.5px;line-height:1.45;margin:6px 0 0">${(PHQ.mode==="d"||PHQ.mode==="f"?PHQ.grps:phGr()).length?`${(PHQ.mode==="d"||PHQ.mode==="f"?PHQ.grps:phGr()).length} ${(PHQ.mode==="d"||PHQ.mode==="f"?PHQ.grps:phGr()).length===1?"shelf":"shelves"} chosen: ${PHQ.mode==="d"||PHQ.mode==="f"?phActs(PHQ.mode).length+" active ingredients.":phPool().length+" products and "+phScen().length+" situations."}`:"Tap one shelf or several to study them together."}</p>
-        <div class="actions" style="margin:12px 0 0"><button class="btn" data-act="phqstart" data-s="20" style="flex:1" ${n?"":"disabled"}>${n>20?"20 at random":n?"Start ("+n+")":"Nothing on this shelf"}</button>${n>20?`<button class="btn ghost" data-act="phqstart" data-s="all" style="flex:1">All ${n}</button>`:""}</div></div>`; }
+        ${n>1?`<div class="section-label" style="margin:14px 0 6px">How many questions</div><div class="seg">${[5,10,20,30,50].filter(k=>k<n).map(k=>`<button class="${PHQ.num===k?"on":""}" data-act="phqnum" data-s="${k}" style="flex:1 1 0;min-width:0;padding:10px 2px">${k}</button>`).join("")}<button class="${phNum(n)>=n?"on":""}" data-act="phqnum" data-s="all" style="flex:1.8 1 0;min-width:0;padding:10px 2px;white-space:nowrap">All ${n}</button></div>
+        <div class="field" style="display:flex;align-items:center;gap:10px;margin:8px 0 0"><label for="phqnum" style="margin:0;flex:1">Or any other number, from 1 to ${n}</label><input id="phqnum" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="${n}" step="1" value="${phNum(n)>=n?"":PHQ.num}" placeholder="${phNum(n)}" style="width:92px;flex:none;text-align:center" aria-label="Number of questions"></div>`:""}
+        <div class="actions" style="margin:12px 0 0"><button class="btn" id="phqgo" data-act="phqstart" data-s="go" style="flex:1" ${n?"":"disabled"}>${phNumLabel(n)}</button></div></div>`; }
   if(PHQ.scr==="end") return `<div class="hero"><h2>${PHQ.ok}/${PHQ.n}</h2><p class="muted" style="margin:6px 0 0">${PHQ.miss.length?PHQ.miss.length+" to look at again.":"Everything right."}</p></div>
       ${PHQ.miss.length?`<div class="card c-tools" style="padding:12px 14px"><p style="font-size:13.5px;margin:0 0 4px"><b>Missed</b></p><ul style="margin:0 0 0 18px;padding:0;font-size:13.5px;line-height:1.5">${PHQ.miss.map(it=>{ if(it.k==="s"){ const s=PHARM_SIGNS.find(z=>z.id===it.id); return `<li>${esc(s.q)} <b>${esc(s.ok.map(id=>phShort(phById(id))).join(", "))}</b>. ${esc(s.e)}</li>`; } if(it.k==="d"||it.k==="f"){ const a=phAc(it.id); return `<li><b>${esc(a.n)}</b>: ${esc(it.k==="d"?a.h:a.u)}</li>`; } const x=phById(it.id); return `<li><b>${esc(x.n)}</b>: ${esc(x.a)}. ${esc(x.u)}</li>`; }).join("")}</ul></div>`:""}
       <div class="actions" style="justify-content:center">${PHQ.plan?`<button class="btn" data-act="phqmenu">Back to the plan</button>`:""}${PHQ.miss.length?`<button class="btn" data-act="phqmiss">Repeat the ones I missed</button>`:""}<button class="btn ghost" data-act="phqmenu">Test menu</button><button class="btn ghost" data-act="phtab" data-s="lib">Library</button></div>`;
@@ -13640,7 +13653,8 @@ function phAct(a,d){
     case "phqover": if(PHQ.ans&&!PHQ.ans.ok&&!PHQ.ans.skip){ PHQ.ans.ok=true; PHQ.ans.over=true; PHQ.ok++; const i=PHQ.miss.indexOf(PHQ.list[PHQ.pos]); if(i>=0) PHQ.miss.splice(i,1); render(); } return true;
     case "phqgrp": { if(d.s==="All") PHQ.grps=[]; else { const i=PHQ.grps.indexOf(d.s); if(i>=0) PHQ.grps.splice(i,1); else PHQ.grps.push(d.s); PHQ.grps=PHQ.grps.filter(g=>g===PH_OFF||PHARM_GROUPS.indexOf(g)>=0); } phPrefSave(); render(); return true; }
     case "phqshow": PHQ.show=d.s; phPrefSave(); render(); return true;
-    case "phqstart": { PHQ.plan=null; PHQ.keep=null; phStart(phItems(d.s==="all")); window.scrollTo(0,0); render(); return true; }
+    case "phqnum": PHQ.num=d.s==="all"?"all":Math.max(1,parseInt(d.s,10)||20); phPrefSave(); render(); return true;
+    case "phqstart": { PHQ.plan=null; PHQ.keep=null; const v=d.s==="go"?PHQ.num:d.s; phStart(phItems(v==="all"?true:Math.max(1,parseInt(v,10)||20))); window.scrollTo(0,0); render(); return true; }
     case "phqmiss": PHQ.planRec=false; phStart(PHQ.miss.filter(phItemOk)); window.scrollTo(0,0); render(); return true;
     case "phqmenu": PHQ.scr="menu"; if(PHQ.plan){ phPlanLeave(); PHS.tab="plan"; } window.scrollTo(0,0); render(); return true;
     case "phplanrun": PHS.preset=false; phPlanRun(d.s); window.scrollTo(0,0); render(); return true;
