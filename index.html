@@ -294,6 +294,29 @@ html:not([data-view=home]) main{max-width:920px;width:100%;margin:0 auto;box-siz
 .kbhint{display:block}
 }
 @media (hover:hover){.mode:hover,.opt:not([disabled]):not(.correct):not(.wrong):hover{filter:brightness(.97);box-shadow:0 0 0 2px var(--line),var(--shadow)}}
+
+/* 26 Dec 2026: Night shift */
+.ns-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ns-clock,.ns-score{font-weight:800;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ns-hearts{font-size:16px;letter-spacing:1px;white-space:nowrap}
+.ns-dots{display:flex;gap:3px;margin:10px 0 2px}
+.ns-dots i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.ns-dots i.gap{margin-left:5px}
+.ns-dots i.em{height:10px;margin-top:-2px}
+.ns-dots i.ok{background:var(--ok)}
+.ns-dots i.bad{background:var(--bad)}
+.ns-dots i.cur{background:var(--ink)}
+.ns-em{border-radius:12px;padding:9px 12px;margin:10px 0 0;background:var(--bad-bg);border-left:4px solid var(--bad);font-weight:700;font-size:14.5px}
+.ns-timer{height:8px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:7px}
+.ns-timer>div{height:100%;background:var(--bad);transition:width .25s linear}
+.ns-perks{display:grid;gap:10px}
+.ns-perk{display:flex;gap:12px;align-items:center;text-align:left;width:100%;padding:14px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);line-height:1.35}
+.ns-perk .ic{font-size:26px;flex:none}
+@keyframes ns-shake{0%,100%{transform:none}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes ns-pop{0%{transform:scale(1)}45%{transform:scale(1.015)}100%{transform:scale(1)}}
+#main.enter > .ns-card.ns-bad,.ns-card.ns-bad{animation:ns-shake .36s ease-out both}
+#main.enter > .ns-card.ns-ok,.ns-card.ns-ok{animation:ns-pop .3s ease-out both}
+@media (prefers-reduced-motion:reduce){ .ns-card.ns-bad,.ns-card.ns-ok{animation:none} .ns-timer>div{transition:none} }
 </style>
 </head>
 <body>
@@ -12155,9 +12178,11 @@ function mergeX(a,b){ a=a||{}; b=b||{}; const out=freshX();
   { const ta=a.tord, tb=b.tord, t=(tb&&tb.o&&(!ta||!ta.o||(tb.u||0)>(ta.u||0)))? tb : ta; if(t&&t.o) out.tord={o:t.o.slice(),u:t.u||0}; }   // own order of the tools: the newest arrangement wins
   { const p=phPlanMerge(a.phplan,b.phplan); if(p) out.phplan=p; }   // the 3-day pharmacy plan: merged step by step
   { const pa=a.phpic, pb=b.phpic, p=(pb&&pb.m&&(!pa||!pa.m||(pb.u||0)>(pa.u||0)))? pb : pa; if(p&&p.m) out.phpic={m:JSON.parse(JSON.stringify(p.m)),u:p.u||0}; }   // which picture each pharmacy product uses: the newest set of choices wins
+  // Night shift records: the best of the two devices
+  if(a.ns||b.ns){ const na=a.ns||{}, nb=b.ns||{}; out.ns={b:Math.max(na.b||0,nb.b||0),n:Math.max(na.n||0,nb.n||0),w:Math.max(na.w||0,nb.w||0),s:Math.max(na.s||0,nb.s||0),u:Math.max(na.u||0,nb.u||0)}; }
   return out; }
 function backTo(v){ const b=$("topbar").querySelector('[data-act="home"]'); if(b){ b.setAttribute("data-act","go"); b.setAttribute("data-v",v); } }
-function segTabs(on){ return `<nav class="seg nav" aria-label="Sections"><button class="${on==="tools"?"on":""}" data-act="go" data-v="tools"><span class="si">🧰</span><span>Tools</span></button><button class="${on==="home"?"on":""}" data-act="go" data-v="home"><span class="si">🎯</span><span>Practice</span></button><button class="${on==="theory"?"on":""}" data-act="go" data-v="theory"><span class="si">📖</span><span>Theory</span></button></nav>`; }
+function segTabs(on){ return `<nav class="seg nav" aria-label="Sections"><button class="${on==="tools"?"on":""}" data-act="go" data-v="tools"><span class="si">🧰</span><span>Tools</span></button><button class="${on==="home"?"on":""}" data-act="go" data-v="home"><span class="si">🎯</span><span>Quiz</span></button><button class="${on==="games"?"on":""}" data-act="go" data-v="games"><span class="si">🎮</span><span>Minigames</span></button></nav>`; }
 function searchBind(id,set,rerender){ const inp=$(id); if(!inp) return; inp.addEventListener("input", e=>{ set(e.target.value); const pos=inp.selectionStart; rerender(); const n=$(id); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(err){} } }); }
 
 // ---------- spaced repetition ----------
@@ -12670,6 +12695,7 @@ function renderTools(){
 }
 function renderTool(v){ if(v==="revall") return renderRevAll(); if(v==="plan") return renderPlan(); if(v==="pharm") return renderPharm(); if(v==="cards") return renderCards(); if(v==="kit") return renderKit(); if(v==="mock") return renderMock(); if(v==="proto") return renderProto(); if(v==="anes") return renderAnes(); if(v==="vacc") return renderVacc(); if(v==="breeds") return renderBreeds(); if(v==="dgame") return renderDgame(); if(v==="sounds") return renderSounds(); if(v==="lungpat") return renderLungpat(); if(v==="snap") return renderSnap(); if(v==="cells") return renderCells(); if(v==="tools") renderTools(); else if(v==="daily") renderDaily(); else if(v==="calc") renderCalc(); else if(v==="ref") renderRef(); else if(v==="phrases") renderPhrases(); else if(v==="saved") renderSaved(); }
 function toolsAct(a,d){
+  if(nsAct(a,d)) return;
   if(breedsAct(a,d)) return;
   if(extraToolsAct(a,d)) return;
   if(dgAct(a,d)) return;
@@ -12958,7 +12984,7 @@ function renderDgame(){
         ${DGS.scr==="history"?`<p class="muted" style="font-size:13px;margin:6px 0 0">Best streak: ${dgBestStreak()} days. Full answers are kept for the last ${DG_KEEP} days played; older days keep the score.</p>`:`<p class="muted" style="font-size:13px;margin:6px 0 0">A missed day cannot be played afterwards.</p>`}
         ${days.length? days.map(ds=>dgHistRow(ds,D[ds],today)).join("") : `<p class="muted">Nothing here yet.</p>`}</div>
       <p class="muted" style="font-size:12.5px;text-align:center">Green: full marks · amber: part of the points · red: none. Questions answered here also count in Quiz Mode, and wrong ones enter the Daily review.</p>`;
-    if(DGS.scr==="home") backTo("home");
+    if(DGS.scr==="home") backTo("games");   // 26 Dec 2026: the daily challenge lives in Minigames
     return; }
   const r=dgRec(DGS.date);
   if(DGS.scr==="review"){ topbar("Review · #"+dgNo(r.d)); dgBackBtn(); $("topprog").innerHTML="";
@@ -13997,13 +14023,13 @@ function go(v){ if(v!=="sounds"&&typeof sndStop==="function") sndStop(true); if(
   view = v; resetArmed=false;
   try{ if(location.hash !== "#"+v) history.replaceState(null,"","#"+v); }catch(e){}
   render();
-  window.scrollTo(0, (v==="home"||v==="tools")?(SCR[scrKey()]||0):0);
+  window.scrollTo(0, (v==="home"||v==="tools"||v==="games")?(SCR[scrKey()]||0):0);
 }
-window.addEventListener("hashchange", ()=>{ const h=location.hash.replace("#",""); if(MODES[h]||h==="home"||h==="stats"||h==="review"||h==="theory"||TOOL_VIEWS.indexOf(h)>=0){ view=h||"home"; render(); } });
+window.addEventListener("hashchange", ()=>{ const h=location.hash.replace("#",""); if(MODES[h]||h==="home"||h==="stats"||h==="review"||h==="theory"||h==="games"||h==="shift"||TOOL_VIEWS.indexOf(h)>=0){ view=h||"home"; render(); } });
 
 // ---------- shell ----------
 function topbar(title, extra=""){
-  if(view==="home"||view==="tools"){ $("topbar").innerHTML = `<img src="${LOGO}" alt="" class="logo"><h1>VetPrep UAE</h1><button class="btn icon" data-act="go" data-v="stats" title="Statistics">📊</button>${themeBtn()}`; $("topprog").innerHTML=""; return; }
+  if(view==="home"||view==="tools"||view==="games"){ $("topbar").innerHTML = `<img src="${LOGO}" alt="" class="logo"><h1>VetPrep UAE</h1><button class="btn icon" data-act="go" data-v="stats" title="Statistics">📊</button>${themeBtn()}`; $("topprog").innerHTML=""; return; }
   $("topbar").innerHTML = `<button class="btn icon" data-act="home" aria-label="Back">←</button><h1>${esc(title)}</h1>${extra}${themeBtn()}`;
 }
 function progBar(m, done, total){
@@ -14019,6 +14045,8 @@ function renderView(){
   if(view==="home") renderHome();
   else if(view==="review") renderReview();
   else if(view==="theory") renderTheory();
+  else if(view==="games") renderGames();
+  else if(view==="shift") renderShift();
   else if(view==="basic") renderBasic();
   else if(view==="quiz"||view==="drugs"||view==="anat") renderMcq(view);
   else if(view==="cases") renderCases();
@@ -14047,7 +14075,7 @@ function renderHome(){
       <p class="muted">Preparation for small-animal practice in Abu Dhabi and the MOCCAE licensing exam. Content in English. Pick a mode to start.</p>
       <div class="stats"><span>Overall: <b>${totalDone}/${totalAll}</b> items completed</span>${store.quiz.best?`<span>Best quiz streak: <b>${store.quiz.best}</b></span>`:""}</div>
     </div>
-    <div class="modes">${dgCard()}${dailyCard()}${cards}${mockCard()}</div>
+    <div class="modes">${dailyCard()}${cards}${mockCard()}</div>
     <button class="mode" data-act="go" data-v="review" style="margin-top:2px"><div class="ic" style="background:var(--bad-bg);color:var(--ink)">❌</div><div class="t"><b>Review mistakes</b><span>${(()=>{ const n=mistakesTotal(); return n?`${n} item${n>1?"s":""} answered wrong, waiting to be corrected`:"No pending mistakes"; })()}</span></div><div class="pct">${mistakesTotal()}</div></button>
     <button class="mode" data-act="go" data-v="stats" style="margin-top:2px"><div class="ic" style="background:var(--soft);color:var(--ink)">📊</div><div class="t"><b>Statistics</b><span>Accuracy by category, weak areas, streaks</span></div></button>
     <p class="muted kbhint" style="font-size:13px;margin:0">Keyboard: A-D (or 1-4) to answer, Enter or → for the next question.</p><div class="row space" style="margin-top:6px"><span class="muted">${BASIC_TOTAL()} basic items · ${QUIZ.length} quiz questions · ${DRUGS.length} drug questions · ${CYTO.length} cytology fields · ${CASES.length} cases · ${LAB.length} lab panels · ${FLUIDS.length} fluid exercises</span></div>
@@ -14156,7 +14184,7 @@ function renderMcq(m){
   if(S.cat==="__mistakes" && !S.order.length){ $("main").innerHTML = `<div class="card done-banner"><div class="big">🎉</div><h2>No mistakes to review</h2><p class="muted">Every question you got wrong has since been answered correctly.</p><div class="actions" style="justify-content:center"><button class="btn ghost" data-act="mmenu" data-m="${m}">Blocks</button></div></div>`; return; }
   if(S.pos >= S.order.length){
     $("main").innerHTML = `<div class="card done-banner"><div class="big">🎉</div><h2>${S.cat==="__mistakes"?"Mistakes reviewed":S.cat==="__topic"?"Topic quiz complete":S.cat==="__saved"?"Saved questions complete":S.onlyNew?"New questions complete":"Set complete"}</h2><p class="muted">Session: ${S.sessC}/${S.sessA} correct. Best streak: ${store[m].best}.</p>
-      <div class="actions" style="justify-content:center"><button class="btn" style="background:${M.color}" data-act="mshuffle" data-m="${m}">Shuffle &amp; repeat</button><button class="btn ghost" data-act="mrestart" data-m="${m}">Restart in order</button>${S.cat==="__topic"?`<button class="btn ghost" data-act="tquizback">📖 Back to the theory</button>`:""}<button class="btn ghost" data-act="mmenu" data-m="${m}">Blocks</button></div></div>`;
+      <div class="actions" style="justify-content:center"><button class="btn" style="background:${M.color}" data-act="mshuffle" data-m="${m}">Shuffle &amp; repeat</button><button class="btn ghost" data-act="mrestart" data-m="${m}">Restart in order</button>${S.cat==="__topic"?`<button class="btn ghost" data-act="tquizback">📖 Back to the explanation</button>`:""}<button class="btn ghost" data-act="mmenu" data-m="${m}">Blocks</button></div></div>`;
     return;
   }
   const qi = S.order[S.pos]; const q = D[qi];
@@ -14179,7 +14207,7 @@ function renderMcq(m){
       <div class="row space" style="margin-bottom:8px"><span class="chip mode-chip">${esc(q.c)}</span><span class="row" style="gap:8px"><span class="muted">${S.onlyNew?"New · ":""}Question ${S.pos+1} of ${S.order.length}${store[m].done[mkey(q)]&&S.answered===null?" · seen":""}</span>${starBtn("q:"+m+":"+mkey(q))}</span></div>
       <h3 style="font-size:17px;line-height:1.45">${esc(q.q)}</h3>${figHtml(q,S.answered!==null)}
       ${opts}${fb}
-    </div>${S.cat==="__topic"?`<div class="actions" style="justify-content:center"><button class="btn ghost small" data-act="tquizback">📖 Back to the theory${T.quiz?": "+esc(T.quiz.label):""}</button></div>`:""}`;
+    </div>${S.cat==="__topic"?`<div class="actions" style="justify-content:center"><button class="btn ghost small" data-act="tquizback">📖 Back to the explanation${T.quiz?": "+esc(T.quiz.label):""}</button></div>`:""}`;
   $("mcat").addEventListener("change", e=>{ S.cat=e.target.value; mcqStart(m,false); render(); });
 }
 function mcqAnswer(m,k){
@@ -14485,10 +14513,12 @@ function tquizCard(ids,label,heading){
   return `<div class="card c-theory tq"><h3 style="margin:0 0 4px">🎯 ${esc(heading)}</h3><p class="muted" style="margin:0 0 10px;font-size:13.5px">Questions matched to ${ids.length>1?"these topics":"this topic"}. Answers count toward your normal progress and mistakes list.</p>
     ${btns?`<div class="actions" style="flex-wrap:wrap;margin-top:0">${btns}</div>`:""}${cs?`<div class="actions" style="flex-wrap:wrap">${cs}</div>`:""}</div>`;
 }
-function topicBtn(id){ const t=THEORY.find(x=>x.id===id); return t?`<button class="btn ghost small tlink" data-act="topic" data-id="${t.id}" data-ret="${view}">📖 Read the theory: ${esc(t.title)}</button>`:""; }
-function theoryBtn(m,q,txt){ const t=theoryFor(m,q); return t?`<button class="btn ghost small tlink" data-act="topic" data-id="${t.id}" data-ret="${view}">📖 ${esc(txt||"Read the theory")}: ${esc(t.title)}</button>`:""; }
+function topicBtn(id){ const t=THEORY.find(x=>x.id===id); return t?`<button class="btn ghost small tlink" data-act="topic" data-id="${t.id}" data-ret="${view}">📖 Read the explanation: ${esc(t.title)}</button>`:""; }
+function theoryBtn(m,q,txt){ const t=theoryFor(m,q); return t?`<button class="btn ghost small tlink" data-act="topic" data-id="${t.id}" data-ret="${view}">📖 ${esc(txt||"Read the explanation")}: ${esc(t.title)}</button>`:""; }
 function renderTheory(){
   if(T.topic){ const t=THEORY.find(x=>x.id===T.topic); if(t) return renderTopic(t); T.topic=null; }
+  // 26 Dec 2026: Theory is not a section any more. A topic opens from a question; with no topic there is nothing to show here, so this goes to the Quiz.
+  if(!T.all){ view="home"; try{ history.replaceState(null,"","#home"); document.documentElement.dataset.view="home"; }catch(e){} return renderHome(); }
   topbar("Theory"); $("topprog").innerHTML="";
   const readN=THEORY.filter(t=>store.theory.done[tkey(t)]).length;
   const areas=theoryAreas();
@@ -14504,7 +14534,7 @@ function renderTheory(){
   const inp=$("tsearch"); inp.addEventListener("input", e=>{ T.q=e.target.value; const pos=inp.selectionStart; renderTheory(); const n=$("tsearch"); n.focus(); n.setSelectionRange(pos,pos); });
 }
 function renderTopic(t){
-  topbar(t.title, `${starBtn("t:"+t.id)}<button class="btn ghost small" data-act="tback">${T.ret==="saved"?"← Saved":(T.ret==="proto"||T.ret==="anes")?"← Protocol":T.ret==="vacc"?"← Vaccines":T.ret==="dgame"?"← Challenge":T.ret==="lungpat"?"← Lung patterns":T.ret==="plan"?"← Plan":T.ret?"← Back to question":"Topics"}</button>`); $("topprog").innerHTML="";
+  topbar(t.title, `${starBtn("t:"+t.id)}<button class="btn ghost small" data-act="tback">${T.ret==="saved"?"← Saved":(T.ret==="proto"||T.ret==="anes")?"← Protocol":T.ret==="vacc"?"← Vaccines":T.ret==="dgame"?"← Challenge":T.ret==="lungpat"?"← Lung patterns":T.ret==="plan"?"← Plan":T.ret?"← Back to question":"← Back"}</button>`); $("topprog").innerHTML="";
   const done=!!store.theory.done[tkey(t)];
   const idx=THEORY.indexOf(t), prev=THEORY[idx-1], next=THEORY[idx+1];
   const practice=(t.practice||[]).map(p=>`<button class="btn ghost small" data-act="mpractice" data-m="${p.m}" data-c="${esc(p.cat)}" data-tab="${p.tab||""}">${MODES[p.m]?MODES[p.m].icon:""} ${esc(p.label||p.cat)}</button>`).join(" ");
@@ -14516,8 +14546,7 @@ function renderTopic(t){
       ${noteHtml(t.id)}<div class="actions" style="flex-wrap:wrap"><button class="btn ${done?"ghost":""}" data-act="tread" data-id="${t.id}">${done?"✓ Marked as read":"Mark as read"}</button></div>
     </div>
     ${tquizCard([t.id], t.title, "Test yourself on this topic")}
-    ${practice?`<div class="card" style="padding:12px 14px"><div class="section-label" style="margin-top:0">Or practise the whole block</div><div class="actions" style="flex-wrap:wrap;margin-top:6px">${practice}</div></div>`:""}
-    <div class="row space" style="margin-top:10px">${prev?`<button class="btn ghost small" data-act="topic" data-id="${prev.id}">← ${esc(prev.title)}</button>`:"<span></span>"}${next?`<button class="btn ghost small" data-act="topic" data-id="${next.id}">${esc(next.title)} →</button>`:""}</div>`;
+    ${practice?`<div class="card" style="padding:12px 14px"><div class="section-label" style="margin-top:0">Or practise the whole block</div><div class="actions" style="flex-wrap:wrap;margin-top:6px">${practice}</div></div>`:""}`;
   window.scrollTo(0,0); noteBind(t.id);
   $("main").querySelectorAll("details").forEach(dt=>{ const fill=()=>{ const sc=dt.querySelector(".sec[data-lazy]"); if(sc){ sc.innerHTML=md(t.sections[+sc.dataset.lazy].b); sc.removeAttribute("data-lazy"); } }; const sm=dt.querySelector("summary"); if(sm) sm.addEventListener("click", fill); dt.addEventListener("toggle", ()=>{ if(dt.open) fill(); }); });
 }
@@ -14552,7 +14581,6 @@ function renderStats(){
         <div class="kpi"><b>${Math.max(store.quiz.best,store.drugs.best,store.basic.best||0,store.anat.best||0)}</b><small>best streak</small></div></div>
       <div style="margin-top:12px">${Object.keys(MODES).map(m=>{ const M=MODES[m]; return `<div class="${M.cls}">${barRow(M.icon+" "+M.name, doneCount(m), M.total(), "var(--mc)", `${doneCount(m)}/${M.total()}`)}</div>`; }).join("")}</div>
     </div>
-    <div class="card c-theory"><div class="row space"><div><h3 style="margin:0">📖 Theory</h3><p class="muted" style="margin:4px 0 0;font-size:13.5px">${tRead}/${THEORY.length} topics marked as read</p></div><button class="btn small" data-act="go" data-v="theory">Open</button></div></div>
     <div class="card"><div class="row space"><div><h3 style="margin:0">❌ Mistakes to review</h3><p class="muted" style="margin:4px 0 0;font-size:13.5px">${nMis?`${nMis} pending across all modes`:"No pending mistakes"}</p></div><button class="btn small" data-act="go" data-v="review">Open</button></div></div>
     ${dailyStatsCard()}
     ${weak.length?`<div class="card"><h3>Areas to review</h3><p class="muted" style="font-size:13.5px">Categories with at least 3 answers and accuracy below 75%. Tap to practice.</p>
@@ -14578,8 +14606,8 @@ function renderStats(){
 function act(a, d){
   switch(a){
     case "home": go("home"); break;
-    case "topic": SCR[scrKey()]=window.scrollY; T.topic=d.id; T.ret=(d.ret&&d.ret!=="theory")?d.ret:null; view="theory"; location.hash="theory"; window.scrollTo(0,0); render(); break;
-    case "tback": T.topic=null; if(T.ret){ const r=T.ret; T.ret=null; view=r; location.hash=r; } render(); window.scrollTo(0, SCR[scrKey()]||0); break;
+    case "topic": SCR[scrKey()]=window.scrollY; T.topic=d.id; T.ret=(d.ret&&d.ret!=="theory")?d.ret:(view==="theory"?T.ret:null); view="theory"; location.hash="theory"; window.scrollTo(0,0); render(); break;
+    case "tback": T.topic=null; { const r=T.ret||"home"; T.ret=null; view=r; location.hash=r; } render();   /* 26 Dec 2026: there is no list of topics to go back to */ window.scrollTo(0, SCR[scrKey()]||0); break;
     case "tarea": T.area=d.a; render(); break;
     case "tread": { const t=THEORY.find(x=>x.id===d.id); if(t){ const k=tkey(t); if(store.theory.done[k]) delete store.theory.done[k]; else store.theory.done[k]=true; save(); render(); } break; }
     case "rev": { const m=d.m; const list=mistakes(m); const basic=["basic","bcases","blab","bfluids","bcyto"].includes(m);
@@ -14662,17 +14690,145 @@ document.addEventListener("click", e=>{
 });
 
 
+// ---------- MINIGAMES (26 Dec 2026): the third section of the app. Night shift is its first game; the daily challenge moved here from Practice ----------
+const NS_N=24, NS_OFF=["Avian","Equine","Ruminants & Camels"], NS_EM=["Emergency","Emergency & Antidotes"];
+const NS_PERKS={
+  life:{ic:"☕",n:"Strong coffee",d:"One more life (5 at most)"},
+  cut:{ic:"✂️",n:"Rule-outs",d:"Two uses: remove two wrong options from a question"},
+  skip:{ic:"📞",n:"Referral",d:"One use: pass a patient on to a colleague, with no penalty"},
+  shield:{ic:"🛡️",n:"Senior on call",d:"Your next mistake costs no life"},
+  dbl:{ic:"⭐",n:"Overtime pay",d:"Double points for the next 3 patients"},
+  time:{ic:"⏱️",n:"Extra hands",d:"10 more seconds on every emergency until the shift ends"}};
+const NS={scr:"home",run:null,timer:null,L:null,fx:""};
+function nsRec(){ const X=xs(); if(!X.ns) X.ns={b:0,n:0,w:0,s:0,u:0}; return X.ns; }
+function nsSlot(n){ return {hour:Math.floor(n/3),em:n%3===2,boss:n===NS_N-1}; }
+function nsClock(n){ const h=(22+Math.floor(n/3))%24, m=(n%3)*20; return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0"); }
+function nsLive(){ return !!NS.run&&!NS.run.over; }
+// where the patients come from: the quiz and the drug questions, the products of the clinic pharmacy (by name, as in a record) and the doses and uses of the formulary
+function nsLists(){ if(NS.L) return NS.L; const L={em:[],q:[]};
+  QUIZ.forEach((q,i)=>{ if(q.fig||!q.o||q.o.length!==4) return; if(NS_EM.indexOf(q.c)>=0) L.em.push(["quiz",i]); else if(NS_OFF.indexOf(q.c)<0) L.q.push(["quiz",i]); });
+  DRUGS.forEach((q,i)=>{ if(!q.o||q.o.length!==4) return; (NS_EM.indexOf(q.c)>=0?L.em:L.q).push(["drugs",i]); });
+  L.p=phTest().map(x=>x.id); L.d=PH_DOSE.filter(a=>a.h).map(a=>a.k); L.f=PH_DOSE.filter(a=>a.u).map(a=>a.k);
+  return NS.L=L; }
+function nsMake(em){ const L=nsLists(), R=NS.run, rnd=a=>a[Math.floor(Math.random()*a.length)];
+  for(let t=0;t<120;t++){ const r=Math.random(); let q=null;
+    if(em||r<0.55){ const pick=rnd(em?L.em:L.q), m=pick[0], d=MCQ[m].data()[pick[1]], key=m+":"+mkey(d); if(R.used[key]) continue;
+      const o=shuffle(d.o); q={key:key,src:m,cat:String(d.c||"").replace(/^Basics · /,""),text:d.q,opts:o,right:o.indexOf(d.o[0]),e:d.e,raw:d}; }
+    else if(r<0.8){ const x=phById(rnd(L.p)); if(!x) continue; const k=phGives(x)||Math.random()<0.5?"u":"a", key="p"+k+":"+x.id; if(R.used[key]) continue;
+      const o=phOpts(x,k); q={key:key,src:"pharm",cat:"Clinic pharmacy",text:k==="a"?"Which active ingredient is in "+x.n+"?":"What is "+x.n+" for?",opts:o,right:o.indexOf(x[k]),e:x.n+": "+x.a+". "+x.u}; }
+    else { const k=Math.random()<0.6?"d":"f", a=phAc(rnd(k==="d"?L.d:L.f)); if(!a) continue; const key=k+":"+a.k; if(R.used[key]) continue;
+      const f=k==="d"?"h":"u", right=a[f], seen=new Set([right.toLowerCase()]), c=[];
+      phShuffle((k==="d"?a.dd:a.du)||[]).forEach(kk=>{ const y=phAc(kk), v=y&&y[f]; if(v&&c.length<3&&!seen.has(v.toLowerCase())){ seen.add(v.toLowerCase()); c.push(v); } }); if(c.length<3) continue;
+      const o=phShuffle(c.concat([right])); q={key:key,src:"form",cat:k==="d"?"Dose":"Formulary",text:k==="d"?"What is the dose of "+a.n+"?":"What is "+a.n+" used for?",opts:o,right:o.indexOf(right),e:k==="d"?(a.d||a.h):(a.uf||a.u)}; }
+    if(q&&q.right>=0&&q.opts.length===4&&new Set(q.opts).size===4){ R.used[q.key]=1; return q; } }
+  return null; }
+function nsLimit(){ const R=NS.run; return Math.round(40-nsSlot(R.n).hour*10/7)+R.p.time*10; }   // 40 s in the first hour down to 30 s in the last
+function nsLeft(){ const R=NS.run; return R&&R.tl?Math.max(0,R.tl-(Date.now()-R.t0)/1000):0; }
+function nsStop(){ if(NS.timer){ clearInterval(NS.timer); NS.timer=null; } }
+function nsTick(){ const R=NS.run; if(!R||R.over||NS.scr!=="play"||R.sel!==null||!R.tl){ nsStop(); return; }
+  const left=nsLeft(), b=$("nsbar"), t=$("nstime"); if(b) b.style.width=(100*left/R.tl)+"%"; if(t) t.textContent=Math.ceil(left)+" s";
+  if(left<=0){ nsStop(); nsAnswer(-1); } }
+function nsNext(){ const R=NS.run; R.q=nsMake(nsSlot(R.n).em)||nsMake(false); R.sel=null; R.cut=[]; R.gain=0; R.saved=false; R.offer=null; NS.fx="";
+  if(!R.q){ nsEnd(R.lives>0); return; }
+  if(nsSlot(R.n).em){ R.tl=nsLimit(); R.t0=Date.now(); } else R.tl=0; }
+function nsStart(){ nsStop(); NS.run={n:0,lives:3,score:0,streak:0,best:0,ok:0,p:{cut:0,skip:0,shield:0,dbl:0,time:0},used:{},q:null,sel:null,cut:[],res:[],miss:[],offer:null,over:false,won:false,gain:0,saved:false,tl:0,t0:0,hid:0,newBest:false};
+  NS.scr="play"; nsNext(); }
+function nsAnswer(k){ const R=NS.run; if(!R||R.over||NS.scr!=="play"||!R.q||R.sel!==null) return; if(k>=0&&R.cut.indexOf(k)>=0) return;
+  const q=R.q, sl=nsSlot(R.n), ok=k===q.right, left=nsLeft(); nsStop(); R.sel=k;
+  if(ok){ R.streak++; if(R.streak>R.best) R.best=R.streak; R.ok++;
+    let pts=(sl.boss?300:sl.em?200:100)+(sl.em?Math.ceil(left)*5:0)+Math.min(100,(R.streak-1)*10); if(R.p.dbl>0) pts*=2; R.gain=pts; R.score+=pts; R.res.push("ok"); }
+  else { R.streak=0; if(R.p.shield>0){ R.p.shield--; R.saved=true; } else R.lives--; R.res.push("bad"); R.miss.push({q:q,sel:k}); }
+  if(R.p.dbl>0) R.p.dbl--;
+  // a quiz or drug question answered here counts like in the Quiz; not when the time ran out or two options had been ruled out
+  if(k>=0&&!R.cut.length&&q.raw&&(q.src==="quiz"||q.src==="drugs")){ const kk=mkey(q.raw), st=store[q.src]; st.done[kk]=true; st.correct[kk]=ok; markWrong(st,kk,ok); srsMark(q.src,kk,ok); save(); }
+  NS.fx=ok?"ok":"bad"; render(); }
+function nsContinue(){ const R=NS.run; if(!R||R.over||R.sel===null) return;
+  if(R.lives<=0){ nsEnd(false); return; }
+  R.n++; if(R.n>=NS_N){ nsEnd(true); return; }
+  if(R.n%3===0){ const ids=Object.keys(NS_PERKS).filter(id=>id!=="life"||R.lives<5); R.offer=shuffle(ids).slice(0,3); R.q=null; R.sel=null; NS.scr="perk"; return; }
+  nsNext(); }
+function nsPerk(id){ const R=NS.run; if(!R||R.over||NS.scr!=="perk"||!R.offer||R.offer.indexOf(id)<0) return;
+  if(id==="life") R.lives=Math.min(5,R.lives+1); else if(id==="cut") R.p.cut+=2; else if(id==="skip") R.p.skip+=1; else if(id==="shield") R.p.shield+=1; else if(id==="dbl") R.p.dbl+=3; else if(id==="time") R.p.time+=1;
+  NS.scr="play"; nsNext(); }
+function nsEnd(won){ const R=NS.run, rec=nsRec(); nsStop(); R.over=true; R.won=!!won; R.q=null; R.newBest=R.score>0&&R.score>(rec.b||0);
+  rec.n=(rec.n||0)+1; if(won) rec.w=(rec.w||0)+1; rec.b=Math.max(rec.b||0,R.score); rec.s=Math.max(rec.s||0,R.best); rec.u=Date.now(); save(); NS.scr="end"; }
+document.addEventListener("visibilitychange",()=>{ const R=NS.run; if(!R||R.over||!R.tl||R.sel!==null) return;   // the clock of an emergency stops while the app is in the background
+  if(document.visibilityState==="hidden") R.hid=Date.now(); else if(R.hid){ R.t0+=Date.now()-R.hid; R.hid=0; } });
+function nsHead(R){ return `<div class="ns-top"><span class="ns-clock">🕐 ${nsClock(Math.min(R.n,NS_N-1))}</span><span class="ns-hearts" aria-label="${R.lives} lives left">${"❤️".repeat(Math.max(0,R.lives))+"🖤".repeat(Math.max(0,3-R.lives))}</span><span class="ns-score">${R.score} pts</span></div>`; }
+function nsPlayHtml(){ const R=NS.run, q=R.q, sl=nsSlot(R.n), done=R.sel!==null, ok=done&&R.sel===q.right, br=t=>esc(t||"").replace(/\n/g,"<br>"), P=R.p, left=done?0:nsLeft();
+  const dots=range(NS_N).map(i=>`<i class="${i<R.res.length?R.res[i]:i===R.n?"cur":""}${i%3===2?" em":""}${i%3===0&&i?" gap":""}"></i>`).join("");
+  const em=sl.em?`<div class="ns-em"><div class="row space" style="gap:8px;flex-wrap:nowrap"><span>${sl.boss?"🚨 Critical emergency · last patient · triple points":"🚨 Emergency · double points"}</span>${done?"":`<span id="nstime" style="font-variant-numeric:tabular-nums;white-space:nowrap">${Math.ceil(left)} s</span>`}</div>${done?"":`<div class="ns-timer"><div id="nsbar" style="width:${R.tl?100*left/R.tl:0}%"></div></div>`}</div>`:"";
+  const opts=q.opts.map((o,i)=>{ const cut=!done&&R.cut.indexOf(i)>=0, cls=done?(i===q.right?" correct":i===R.sel?" wrong":" dim"):cut?" dim":""; return `<button class="opt${cls}" data-act="nsans" data-i="${i}" ${done||cut?"disabled":""}${cut?' style="text-decoration:line-through"':""}>${String.fromCharCode(65+i)}. ${esc(o)}</button>`; }).join("");
+  const tools=done||(!P.cut&&!(P.skip&&!sl.boss))?"":`<div class="actions" style="flex-wrap:wrap;justify-content:flex-start;margin-top:4px">${P.cut?`<button class="btn ghost small" data-act="nscut" ${R.cut.length?"disabled":""}>✂️ Rule out two (${P.cut})</button>`:""}${P.skip&&!sl.boss?`<button class="btn ghost small" data-act="nsskip">📞 Refer this patient (${P.skip})</button>`:""}</div>`;
+  const badges=[P.shield?`🛡️ ×${P.shield}`:"",P.dbl?`⭐ double for ${P.dbl} more`:"",P.time?`⏱️ +${P.time*10} s`:""].filter(Boolean).map(t=>`<span class="chip gray">${t}</span>`).join("");
+  let fb=""; if(done){ const nextLbl=R.lives<=0?"See how the shift ended →":R.n===NS_N-1?"Finish the shift →":R.n%3===2?"End of the hour →":"Next patient →";
+    fb=`<div class="fb ${ok?"ok":"bad"}"><b>${ok?`✅ Correct · +${R.gain} points${R.streak>1?` · ${R.streak} in a row`:""}`:(R.sel<0?"⏰ Time is up":"❌ Not this one")+(R.saved?" · the senior on call covered it, no life lost":" · one life lost")}</b>${ok?"":`<span style="display:block;margin-bottom:4px"><b style="display:inline">Correct answer:</b> ${esc(q.opts[q.right])}</span>`}${br(q.e)}</div>
+      <div class="actions"><button class="btn" data-act="nsnext">${nextLbl}</button>${q.raw?theoryBtn(q.src,q.raw):""}</div>`; }
+  return `<div class="card c-tools ns-card${NS.fx?" ns-"+NS.fx:""}">${nsHead(R)}
+    <div class="ns-dots" aria-hidden="true">${dots}</div>
+    <div class="row" style="gap:6px;margin-top:10px"><span class="chip mode-chip">${esc(q.cat)}</span><span class="chip gray">Patient ${R.n+1} of ${NS_N}</span>${badges}</div>
+    ${em}
+    <h3 style="margin:12px 0 10px;font-size:17px;line-height:1.45">${esc(q.text)}</h3>${q.raw?figHtml(q.raw,done):""}
+    ${opts}${tools}${fb}</div>`; }
+function renderGames(){ topbar(); $("topprog").innerHTML=""; const rec=nsRec(), R=NS.run, live=nsLive();
+  $("main").innerHTML=`${segTabs("games")}
+    <div class="hero"><h2>Minigames</h2><p class="muted" style="margin:6px 0 0">Short games made from the questions of the app, for spare minutes.</p></div>
+    <div class="modes">
+      <button class="mode c-tools" data-act="nsopen"><div class="ic">🌙</div><div class="t"><b>Night shift</b><span>${live?`Shift in progress: ${nsClock(R.n)}, ${R.score} points`:"24 patients from 22:00 to 06:00. Three lives, a perk every hour, timed emergencies"}${rec.b?` · best ${rec.b}`:""}</span></div><div class="pct">${live?"▶":rec.b?rec.b:"New"}</div></button>
+      ${dgCard()}
+    </div>`; }
+function renderShift(){ topbar("Night shift"); backTo("games"); $("topprog").innerHTML=""; const rec=nsRec(), R=NS.run, br=t=>esc(t||"").replace(/\n/g,"<br>");
+  if(NS.scr==="play"&&(!R||R.over||!R.q)) NS.scr="home"; if(NS.scr==="perk"&&(!R||R.over||!R.offer)) NS.scr="home"; if(NS.scr==="end"&&!R) NS.scr="home";
+  if(NS.scr==="play"){ $("main").innerHTML=nsPlayHtml(); NS.fx=""; if(R.sel===null&&R.tl&&!NS.timer) NS.timer=setInterval(nsTick,250); return; }
+  if(NS.scr==="perk"){ $("main").innerHTML=`<div class="card c-tools">${nsHead(R)}
+      <h2 style="margin:14px 0 4px">Hour ${R.n/3} of 8 done</h2><p class="muted" style="margin:0 0 12px">Pick one thing for the rest of the shift.</p>
+      <div class="ns-perks">${R.offer.map(id=>{ const p=NS_PERKS[id]; return `<button class="ns-perk" data-act="nsperk" data-s="${id}"><span class="ic">${p.ic}</span><span><b style="display:block">${p.n}</b><span class="muted" style="font-size:13.5px">${p.d}</span></span></button>`; }).join("")}</div></div>`; return; }
+  if(NS.scr==="end"){ const seen=R.res.length;
+    const miss=R.miss.map(m=>{ const q=m.q; return `<details class="card" style="padding:12px 14px"><summary>${esc(q.text)}</summary><div style="margin-top:8px"><p style="margin:0 0 6px"><b>Your answer:</b> ${m.sel<0?"none, the time ran out":esc(q.opts[m.sel])}</p><p style="margin:0 0 6px"><b>Correct answer:</b> ${esc(q.opts[q.right])}</p><p class="muted" style="margin:0">${br(q.e)}</p>${q.raw?`<div class="actions">${theoryBtn(q.src,q.raw)}</div>`:""}</div></details>`; }).join("");
+    $("main").innerHTML=`<div class="card c-tools done-banner"><div class="big">${R.won?"🌅":"🛌"}</div><h2>${R.won?"Shift survived":"Sent home at "+nsClock(Math.min(R.n,NS_N-1))}</h2>
+      <p style="font-size:22px;font-weight:800;margin:6px 0">${R.score} points${R.newBest?" · new best 🏆":""}</p>
+      <p class="muted">${R.ok} of ${seen} patients right · best run: ${R.best} in a row${R.won?"":" · "+seen+" of "+NS_N+" patients seen"}</p>
+      <p class="muted" style="font-size:13.5px">Best shift: ${rec.b} points · shifts played: ${rec.n} · survived: ${rec.w}</p>
+      <div class="actions" style="justify-content:center"><button class="btn" data-act="nsstart">New shift</button><button class="btn ghost" data-act="go" data-v="games">Minigames</button></div></div>
+      ${miss?`<div class="section-label">What you missed (${R.miss.length})</div>${miss}`:""}`; return; }
+  const live=nsLive();
+  $("main").innerHTML=`<div class="hero"><h2>🌙 Night shift</h2><p class="muted" style="margin:6px 0 0">You are alone on the night shift, from 22:00 to 06:00. 24 patients come in, three an hour, drawn from the quiz, the drug questions, the clinic pharmacy and the doses of the formulary.</p></div>
+    <div class="card c-tools"><ul style="margin:0;padding-left:20px;line-height:1.6">
+      <li><b>Three lives.</b> A wrong answer costs one; with none left you are sent home.</li>
+      <li><b>Every third patient is an emergency:</b> it is timed and pays double. The last one of the shift pays triple.</li>
+      <li><b>After each hour you pick one perk</b> out of three: a life, rule-outs, a referral, cover from the senior, double pay or more time.</li>
+      <li><b>Points:</b> 100 a patient, more for answers in a row and for the seconds left in an emergency.</li></ul>
+      <p class="muted" style="font-size:13px;line-height:1.45;margin:10px 0 0">Quiz and drug questions answered here count in your progress as they do in the Quiz, and the ones you miss go to Review mistakes. A question that timed out, or one answered after ruling out options, does not count.</p>
+      <div class="actions" style="margin-top:12px;flex-wrap:wrap">${live?`<button class="btn" data-act="nsresume" style="flex:1">Continue the shift (${nsClock(R.n)})</button><button class="btn ghost" data-act="nsstart">Start a new one</button>`:`<button class="btn" data-act="nsstart" style="flex:1">Start the shift</button>`}</div></div>
+    <div class="card" style="padding:12px 14px"><div class="row space"><span class="muted">Best shift</span><b>${rec.b?rec.b+" points":"-"}</b></div><div class="row space" style="margin-top:4px"><span class="muted">Shifts played · survived</span><b>${rec.n||0} · ${rec.w||0}</b></div><div class="row space" style="margin-top:4px"><span class="muted">Best run of right answers</span><b>${rec.s||"-"}</b></div></div>`; }
+function nsAct(a,d){ if(a.slice(0,2)!=="ns") return false; const R=NS.run;
+  switch(a){
+    case "nsopen": NS.scr=nsLive()?(R.offer?"perk":"play"):"home"; go("shift"); return true;
+    case "nsresume": if(nsLive()){ NS.scr=R.offer?"perk":"play"; window.scrollTo(0,0); render(); } return true;
+    case "nsstart": nsStart(); window.scrollTo(0,0); render(); return true;
+    case "nsans": nsAnswer(+d.i); return true;
+    case "nsnext": nsContinue(); window.scrollTo(0,0); render(); return true;
+    case "nscut": if(R&&NS.scr==="play"&&R.q&&R.sel===null&&R.p.cut>0&&!R.cut.length){ R.cut=shuffle(range(4).filter(i=>i!==R.q.right)).slice(0,2); R.p.cut--; render(); } return true;
+    case "nsskip": if(R&&NS.scr==="play"&&R.q&&R.sel===null&&R.p.skip>0&&!nsSlot(R.n).boss){ R.p.skip--; nsStop(); nsNext(); render(); } return true;
+    case "nsperk": nsPerk(d.s); window.scrollTo(0,0); render(); return true; }
+  return true; }
+function nsKey(k){ const R=NS.run;
+  if(NS.scr==="play"&&R&&R.q){ let i="abcd".indexOf(k); if(i<0) i="1234".indexOf(k); if(i>=0){ if(R.sel===null) nsAnswer(i); return true; } if((k==="enter"||k==="arrowright")&&R.sel!==null){ nsAct("nsnext",{}); return true; } return false; }
+  if(NS.scr==="perk"&&R&&R.offer){ const i="123".indexOf(k); if(i>=0&&R.offer[i]){ nsAct("nsperk",{s:R.offer[i]}); return true; } }
+  return false; }
+
 // ---------- keyboard shortcuts (computer) ----------
 document.addEventListener("keydown", e=>{
   if(e.ctrlKey||e.metaKey||e.altKey) return; const t=e.target; if(t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable)) return;
   const main=$("main"); if(!main) return; const k=e.key.toLowerCase();
   if(view==="cards"&&(k==="1"||k==="2"||k==="3")){ if(typeof fcKey==="function"&&fcKey(k)) e.preventDefault(); return; }
+  if(view==="shift"){ if(nsKey(k)) e.preventDefault(); return; }
   let i="abcdef".indexOf(k); if(i<0) i="123456".indexOf(k);
   if(i>=0){ const opts=[...main.querySelectorAll("button.opt:not([disabled])")]; if(opts[i]){ e.preventDefault(); opts[i].click(); } return; }
   if(k==="enter"||k==="arrowright"){ const nx=[...main.querySelectorAll("button[data-act$='next']")].filter(b=>b.offsetParent!==null&&!b.disabled)[0]; if(nx){ e.preventDefault(); nx.click(); } }
 });
 // ---------- boot ----------
-(function(){ try{ const l=document.createElement("link"); l.rel="icon"; l.type="image/png"; l.href=FAVICON; document.head.appendChild(l); }catch(e){} const h=location.hash.replace("#",""); if(MODES[h]||h==="stats"||h==="review"||h==="theory"||TOOL_VIEWS.indexOf(h)>=0) view=h; if(linkStores()){ try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){} } render(); cloudInit(); gsSoon(200); })();
+(function(){ try{ const l=document.createElement("link"); l.rel="icon"; l.type="image/png"; l.href=FAVICON; document.head.appendChild(l); }catch(e){} const h=location.hash.replace("#",""); if(MODES[h]||h==="stats"||h==="review"||h==="theory"||h==="games"||h==="shift"||TOOL_VIEWS.indexOf(h)>=0) view=h; if(linkStores()){ try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){} } render(); cloudInit(); gsSoon(200); })();
 </script>
 <script>
 if("serviceWorker" in navigator){ window.addEventListener("load", ()=>{ navigator.serviceWorker.register("sw.js").then(reg=>{
