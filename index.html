@@ -332,6 +332,35 @@ html:not([data-view=home]) main{max-width:920px;width:100%;margin:0 auto;box-siz
 .wk-bar{height:14px;border-radius:8px;background:var(--line);overflow:hidden;margin-top:5px}
 .wk-bar>div{height:100%;border-radius:8px;transition:width .4s ease}
 @media (prefers-reduced-motion:reduce){ .wk-bar>div{transition:none} }
+
+/* 27 Dec 2026: A to Z wheel and crossword */
+.rw-ring{position:relative;width:100%;max-width:min(300px,40vh);aspect-ratio:1;margin:0 auto}
+.rw-ring i{position:absolute;width:9.4%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:12.5px;background:var(--soft2);color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--line)}
+.rw-ring i.ok{background:var(--ok);color:#fff;box-shadow:none}
+.rw-ring i.bad{background:var(--bad);color:#fff;box-shadow:none}
+.rw-ring i.pass{background:var(--warn-bg);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--warn)}
+.rw-ring i.cur{box-shadow:0 0 0 3px var(--ink);color:var(--ink);z-index:1}
+.rw-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;pointer-events:none}
+.rw-big{font-size:clamp(40px,8vh,58px);font-weight:800;line-height:1}
+.rw-time{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.cw-grid{display:grid;gap:2px;margin:0 auto;width:100%}
+.cw-x{aspect-ratio:1}
+.cw-c{position:relative;aspect-ratio:1;padding:0;border:1.5px solid var(--line2,var(--line));border-radius:5px;background:var(--card);color:var(--ink);font-weight:800;font-size:clamp(12px,4.2vw,19px);display:flex;align-items:center;justify-content:center;text-transform:uppercase;line-height:1}
+.cw-c small{position:absolute;top:1px;left:2px;font-size:8.5px;font-weight:700;color:var(--muted);line-height:1}
+.cw-c.in{background:var(--ok-bg)}
+.cw-c.cur{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.cw-c.bad{color:var(--bad);background:var(--bad-bg)}
+.cw-c.ok{background:var(--ok-bg);border-color:var(--ok)}
+/* the clue and the keyboard stay at the bottom of the screen while the grid scrolls behind them (short phones) */
+.cw-dock{position:sticky;bottom:0;z-index:3;background:var(--card);margin:10px -12px 0;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.cw-bar p{margin:5px 0 0;font-size:14.5px;line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.cw-kb{margin-top:8px;display:flex;flex-direction:column;gap:6px;touch-action:manipulation}
+.cw-kb>div{display:flex;gap:4px;justify-content:center}
+.cw-kb button{flex:1 1 0;max-width:38px;min-width:0;height:44px;padding:0;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-weight:700;font-size:15px}
+.cw-kb button.wide{max-width:56px;flex:1.5 1 0}
+.cw-kb button:active{background:var(--soft2)}
+.cw-clue{display:block;width:100%;text-align:left;padding:8px;border:0;border-radius:8px;background:transparent;color:var(--ink);font-size:14px;line-height:1.4}
+.cw-clue.on{background:var(--ok-bg)}
 </style>
 </head>
 <body>
@@ -12195,7 +12224,7 @@ function mergeX(a,b){ a=a||{}; b=b||{}; const out=freshX();
   { const pa=a.phpic, pb=b.phpic, p=(pb&&pb.m&&(!pa||!pa.m||(pb.u||0)>(pa.u||0)))? pb : pa; if(p&&p.m) out.phpic={m:JSON.parse(JSON.stringify(p.m)),u:p.u||0}; }   // which picture each pharmacy product uses: the newest set of choices wins
   // the other minigames: best scores and counts, the highest of the two; Drug of the day, per day the game that got further; Ward keeper, the patient changed last
   if(a.mg||b.mg){ const A=a.mg||{}, B=b.mg||{}, o={};
-    ["dd","ss","sa","wr"].forEach(k=>{ if(A[k]||B[k]){ const x=A[k]||{}, y=B[k]||{}; o[k]={b:Math.max(x.b||0,y.b||0),n:Math.max(x.n||0,y.n||0)}; } });
+    ["dd","ss","sa","wr","rw","cw"].forEach(k=>{ if(A[k]||B[k]){ const x=A[k]||{}, y=B[k]||{}; o[k]={b:Math.max(x.b||0,y.b||0),n:Math.max(x.n||0,y.n||0)}; } });
     if(A.md||B.md){ const x=(A.md||{}).d||{}, y=(B.md||{}).d||{}, dd={}; Object.keys(x).concat(Object.keys(y)).forEach(k=>{ const p=x[k], q=y[k]; dd[k]=!q?p:!p?q:(((q.f?1:0)-(p.f?1:0))||((q.g||[]).length-(p.g||[]).length))>0?q:p; }); o.md={d:dd}; }
     if(A.wk||B.wk) o.wk=((B.wk||{}).u||0)>((A.wk||{}).u||0)?B.wk:(A.wk||B.wk);
     out.mg=JSON.parse(JSON.stringify(o)); }
@@ -12717,6 +12746,7 @@ function renderTools(){
 function renderTool(v){ if(v==="revall") return renderRevAll(); if(v==="plan") return renderPlan(); if(v==="pharm") return renderPharm(); if(v==="cards") return renderCards(); if(v==="kit") return renderKit(); if(v==="mock") return renderMock(); if(v==="proto") return renderProto(); if(v==="anes") return renderAnes(); if(v==="vacc") return renderVacc(); if(v==="breeds") return renderBreeds(); if(v==="dgame") return renderDgame(); if(v==="sounds") return renderSounds(); if(v==="lungpat") return renderLungpat(); if(v==="snap") return renderSnap(); if(v==="cells") return renderCells(); if(v==="tools") renderTools(); else if(v==="daily") renderDaily(); else if(v==="calc") renderCalc(); else if(v==="ref") renderRef(); else if(v==="phrases") renderPhrases(); else if(v==="saved") renderSaved(); }
 function toolsAct(a,d){
   if(nsAct(a,d)) return;
+  if(wgAct(a,d)) return;
   if(mgAct(a,d)) return;
   if(breedsAct(a,d)) return;
   if(extraToolsAct(a,d)) return;
@@ -14047,7 +14077,7 @@ function go(v){ if(v!=="sounds"&&typeof sndStop==="function") sndStop(true); if(
   render();
   window.scrollTo(0, (v==="home"||v==="tools"||v==="games")?(SCR[scrKey()]||0):0);
 }
-window.addEventListener("hashchange", ()=>{ const h=location.hash.replace("#",""); if(MODES[h]||h==="home"||h==="stats"||h==="review"||h==="theory"||h==="games"||h==="shift"||h==="mystery"||h==="dial"||h==="sort"||h==="ward"||TOOL_VIEWS.indexOf(h)>=0){ view=h||"home"; render(); } });
+window.addEventListener("hashchange", ()=>{ const h=location.hash.replace("#",""); if(MODES[h]||h==="home"||h==="stats"||h==="review"||h==="theory"||h==="games"||h==="shift"||h==="mystery"||h==="dial"||h==="sort"||h==="ward"||h==="wheel"||h==="cross"||TOOL_VIEWS.indexOf(h)>=0){ view=h||"home"; render(); } });
 
 // ---------- shell ----------
 function topbar(title, extra=""){
@@ -14073,6 +14103,8 @@ function renderView(){
   else if(view==="dial") renderDial();
   else if(view==="sort") renderSort();
   else if(view==="ward") renderWard();
+  else if(view==="wheel") renderWheel();
+  else if(view==="cross") renderCross();
   else if(view==="basic") renderBasic();
   else if(view==="quiz"||view==="drugs"||view==="anat") renderMcq(view);
   else if(view==="cases") renderCases();
@@ -14801,6 +14833,7 @@ function renderGames(){ topbar(); $("topprog").innerHTML=""; const rec=nsRec(), 
     <div class="hero"><h2>Minigames</h2><p class="muted" style="margin:6px 0 0">Short games made from the questions of the app, for spare minutes.</p></div>
     <div class="modes">
       <button class="mode c-tools" data-act="nsopen"><div class="ic">🌙</div><div class="t"><b>Night shift</b><span>${live?`Shift in progress: ${nsClock(R.n)}, ${R.score} points`:"24 patients from 22:00 to 06:00. Three lives, a perk every hour, timed emergencies"}${rec.b?` · best ${rec.b}`:""}</span></div><div class="pct">${live?"▶":rec.b?rec.b:"New"}</div></button>
+      ${wgCards()}
       ${mgCards()}
       ${dgCard()}
     </div>`; }
@@ -15036,18 +15069,155 @@ function mgAct(a,d){ if(a.slice(0,2)!=="mg") return false;
     case "mgwknext": WK.scr="home"; WK.q=null; WK.sel=null; wkSync(); window.scrollTo(0,0); render(); return true; }
   return true; }
 
+// ---------- MINIGAMES 3 (27 Dec 2026): two word games, the A to Z wheel and the crossword. Words: the active ingredients of the formulary and the brand names of the clinic products; clues: what each is for ----------
+const WB_EXTRA={"Activated charcoal":["charcoal"],"Aluminium hydroxide (with magnesium hydroxide)":["aluminum hydroxide"],"Co-amoxiclav (amoxicillin + clavulanic acid)":["coamoxiclav","amoxicillin clavulanic acid","amoxicillin clavulanate","amoxiclav"],"DL-methionine":["methionine"],
+  "Hyaluronan (sodium hyaluronate)":["hyaluronate","hyaluronic acid"],"Polymyxin B":["polymyxin"],"Potassium salts (chloride, gluconate)":["potassium","potassium chloride","potassium gluconate"],"Pyrethrins (with piperonyl butoxide)":["pyrethrin"],
+  "Sodium chloride, hypertonic (5-7.5%)":["hypertonic saline","hypertonic sodium chloride","sodium chloride"],"Trimethoprim/sulfonamide (co-trimoxazole)":["cotrimoxazole","trimethoprim sulfonamide","trimethoprim sulfa","trimethoprim"],"Vitamin K1 (phytomenadione)":["vitamin k"],"Ursodeoxycholic acid":["ursodeoxycholic"]};
+const WB_STOP=/^(\d.*|mg|ml|mg\/ml|%|tablets?|injectable|injection|flavou?r(ed)?|oral|suspension|solution|solutab|chewable|spot-on|cat|dog|vet|paste|cream|spray|drops?|syrup|gel|emulsion|ointment|pump|forte|palatable|veterinary|disinfectant|p|gr|la|c|f)$/i;
+let WB=null, WB_ALL=null;
+function wbNorm(s){ return String(s||"").toLowerCase().replace(/[^a-z0-9]/g,""); }
+function wbBank(){ if(WB) return WB; const out=[], leak=(clue,ans)=>{ const c=wbNorm(clue); return ans.some(a=>{ const n=wbNorm(a); return n.length>=5&&c.indexOf(n)>=0; }); };
+  PH_DOSE.forEach(a=>{ if(!a.u) return; const main=a.n.replace(/\s*\([^()]*\)/g,"").replace(/,.*$/,"").replace(/\s+\d[\d.%-]*$/,"").replace(/\s+/g," ").trim(), ans=[main];
+    const m=a.n.match(/\(([^()]*)\)/); if(m&&!/\+|^with |\d|%|unfractionated|^chloride/.test(m[1])) m[1].split(",").forEach(x=>{ x=x.trim(); if(x.length>2) ans.push(x); });
+    if(/ (aceponate|dipropionate|acetate|oxime|acetonide)$/.test(main)) ans.push(main.split(" ")[0]);
+    (WB_EXTRA[a.n]||[]).forEach(x=>ans.push(x)); if(leak(a.u,ans)) return;
+    out.push({id:"a:"+a.k,show:a.n,ans:ans,clue:a.u,label:"Active ingredient",first:main[0].toUpperCase(),word:/^[A-Za-z]+$/.test(main)?main.toUpperCase():""}); });
+  phTest().forEach(x=>{ if(phGives(x)||!x.u||!x.a||x.a==="-") return; const s=phShort(x), ans=[];
+    s.split(";").forEach(part=>{ part=part.trim(); if(!part) return; ans.push(part); const core=part.split(/\s+/).filter(t=>!WB_STOP.test(t)).join(" "); if(core&&core!==part) ans.push(core);
+      const mk=core.match(/^(Ilium|Troy|Kiron|Vet)\s+(.{4,})$/); if(mk) ans.push(mk[2]); });
+    const clue="Clinic product with "+x.a+". "+x.u; if(!ans.length||leak(clue,ans)) return;
+    const core=ans.length>1?ans[1]:ans[0]; out.push({id:"p:"+x.id,show:s,ans:ans,clue:clue,label:"Brand name",first:s[0].toUpperCase(),word:/^[A-Za-z]+$/.test(core)?core.toUpperCase():""}); });
+  return WB=out; }
+function wbDist(a,b){ if(a===b) return 0; if(Math.abs(a.length-b.length)>2) return 9; const m=a.length, n=b.length; let prev=range(n+1), cur=[];
+  for(let i=1;i<=m;i++){ cur=[i]; for(let j=1;j<=n;j++) cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1)); prev=cur; } return prev[n]; }
+// 2 = right, 1 = right with a slip of spelling, 0 = wrong
+function wbCheck(it,typed){ const t=wbNorm(typed); if(t.length<2) return 0; let best=9; it.ans.forEach(a=>{ const n=wbNorm(a); if(!n) return; const d=wbDist(t,n); if(d<best&&(d===0||(n.length>=6&&d<=1)||(n.length>=12&&d<=2))) best=d; });
+  if(best===0) return 2; if(best>=9) return 0;
+  // a slip is not accepted when what was typed is the exact name of another drug or product (ampicillin is not a misspelt amoxicillin)
+  if(!WB_ALL){ WB_ALL={}; wbBank().forEach(x=>x.ans.forEach(a=>{ const n=wbNorm(a); (WB_ALL[n]||(WB_ALL[n]=[])).push(x.id); })); }
+  return WB_ALL[t]&&WB_ALL[t].indexOf(it.id)<0?0:1; }
+
+// ===== A to Z wheel: one clue for each letter of the alphabet, against the clock; a letter can be passed and comes round again =====
+const RW={scr:"home",items:[],pos:0,t0:0,dur:240,hid:0,timer:null,last:null};
+function rwLeft(){ return Math.max(0,RW.dur-(Date.now()-RW.t0)/1000); }
+function rwStop(){ if(RW.timer){ clearInterval(RW.timer); RW.timer=null; } }
+function rwStart(){ rwStop(); const B=wbBank(), items=[];
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach(L=>{ let c=B.filter(x=>x.first===L), mode="starts"; if(!c.length){ c=B.filter(x=>wbNorm(x.ans[0]).indexOf(L.toLowerCase())>=0); mode="contains"; } if(!c.length) return;
+    const it=c[Math.floor(Math.random()*c.length)]; items.push({L:L,mode:mode,it:it,st:0,typed:""}); });
+  RW.items=items; RW.pos=0; RW.last=null; RW.scr="play"; RW.t0=Date.now(); }
+function rwOpen(i){ return RW.items[i].st===0||RW.items[i].st===3; }
+function rwAdvance(){ const n=RW.items.length; for(let k=1;k<=n;k++){ const i=(RW.pos+k)%n; if(rwOpen(i)){ RW.pos=i; return true; } } return false; }
+function rwEnd(){ rwStop(); if(RW.scr!=="play") return; const ok=RW.items.filter(x=>x.st===1).length, R=mgRec("rw"); RW.newBest=ok>(R.b||0); R.b=Math.max(R.b||0,ok); R.n=(R.n||0)+1; save(); RW.scr="end"; }
+function rwAnswer(typed){ if(RW.scr!=="play") return; if(rwLeft()<=0){ rwEnd(); return; } const x=RW.items[RW.pos]; if(!x||!rwOpen(RW.pos)) return; typed=String(typed||"").trim(); if(!typed) return;
+  const r=wbCheck(x.it,typed); x.typed=typed; x.st=r?1:2; RW.last={L:x.L,ok:!!r,slip:r===1,show:x.it.show,typed:typed}; if(!rwAdvance()) rwEnd(); }
+function rwPass(){ if(RW.scr!=="play") return; if(rwLeft()<=0){ rwEnd(); return; } const x=RW.items[RW.pos]; if(!x) return; x.st=3; RW.last=null; if(!rwAdvance()) rwEnd(); }
+function rwTick(){ if(RW.scr!=="play"){ rwStop(); return; } if(view!=="wheel"){ rwStop(); RW.scr="home"; return; } const left=rwLeft(), t=$("rwtime"); if(t) t.textContent=Math.floor(left/60)+":"+String(Math.floor(left%60)).padStart(2,"0"); if(left<=0){ rwEnd(); render(); } }
+document.addEventListener("visibilitychange",()=>{ if(RW.scr!=="play") return; if(document.visibilityState==="hidden") RW.hid=Date.now(); else if(RW.hid){ RW.t0+=Date.now()-RW.hid; RW.hid=0; } });
+function rwRing(){ const n=RW.items.length; return RW.items.map((x,i)=>{ const a=2*Math.PI*i/n-Math.PI/2, cls=x.st===1?"ok":x.st===2?"bad":x.st===3?"pass":""; return `<i class="${cls}${RW.scr==="play"&&i===RW.pos?" cur":""}" style="left:${(50+46*Math.cos(a)).toFixed(2)}%;top:${(50+46*Math.sin(a)).toFixed(2)}%">${x.L}</i>`; }).join(""); }
+function renderWheel(){ topbar("A to Z wheel"); backTo("games"); $("topprog").innerHTML=""; const R=mgRec("rw");
+  if(RW.scr==="play"&&!RW.items.length) RW.scr="home";
+  if(RW.scr==="play"){ const x=RW.items[RW.pos], left=rwLeft(), ok=RW.items.filter(y=>y.st===1).length, bad=RW.items.filter(y=>y.st===2).length, L=RW.last;
+    $("main").innerHTML=`<div class="card c-tools" style="padding:14px"><div class="rw-ring">${rwRing()}<div class="rw-mid"><div class="rw-big">${x.L}</div><div class="rw-time" id="rwtime">${Math.floor(left/60)}:${String(Math.floor(left%60)).padStart(2,"0")}</div><div class="muted" style="font-size:13px">✅ ${ok} · ❌ ${bad}</div></div></div>
+      <div class="row" style="gap:6px;margin-top:12px"><span class="chip mode-chip">${x.mode==="starts"?"Starts with "+x.L:"Contains the letter "+x.L}</span><span class="chip gray">${esc(x.it.label)}</span></div>
+      <p style="margin:10px 0;font-size:16px;line-height:1.45">${esc(x.it.clue)}</p>
+      <input id="rwin" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Your answer" style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1.5px solid var(--line);font-size:16px;background:var(--card);color:var(--ink)" aria-label="Your answer">
+      <div class="actions" style="margin-top:10px"><button class="btn ghost" data-act="mgrwpass" style="flex:1">Pass</button><button class="btn" data-act="mgrwans" style="flex:2">Answer</button></div>
+      <p style="min-height:22px;margin:8px 0 0;font-size:14px;line-height:1.4;color:${L&&!L.ok?"var(--bad)":"var(--ok)"}">${L?(L.ok?"✓ "+esc(L.L)+": "+esc(L.show)+(L.slip?" (accepted; you wrote “"+esc(L.typed)+"”)":""):"✗ "+esc(L.L)+": it was "+esc(L.show)):""}</p></div>`;
+    const inp=$("rwin"); if(inp){ inp.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); act("mgrwans",{}); } }); try{ inp.focus({preventScroll:true}); }catch(e){} }
+    if(!RW.timer) RW.timer=setInterval(rwTick,250); return; }
+  if(RW.scr==="end"){ const ok=RW.items.filter(y=>y.st===1).length, bad=RW.items.filter(y=>y.st===2).length, open=RW.items.length-ok-bad;
+    $("main").innerHTML=`<div class="card c-tools done-banner"><div class="rw-ring" style="max-width:230px">${rwRing()}<div class="rw-mid"><div class="rw-big">${ok}</div><div class="muted" style="font-size:13px">of ${RW.items.length}</div></div></div><h2 style="margin:12px 0 4px">${ok} right${RW.newBest?" · new best 🏆":""}</h2><p class="muted">${bad} wrong · ${open} not answered · best wheel: ${R.b} · wheels played: ${R.n}</p>
+      <div class="actions" style="justify-content:center"><button class="btn" data-act="mgrwstart">Another wheel</button><button class="btn ghost" data-act="go" data-v="games">Minigames</button></div></div>
+      <div class="section-label">The whole wheel</div>${RW.items.map(x=>`<div class="card" style="padding:10px 14px"><div class="row space" style="gap:8px"><b>${x.L} · ${esc(x.it.show)}</b><span>${x.st===1?"✅":x.st===2?"❌":"➖"}</span></div>${x.st===2?`<p style="margin:4px 0 0;font-size:13.5px;color:var(--bad)">You wrote: ${esc(x.typed)}</p>`:""}<p class="muted" style="margin:4px 0 0;font-size:13.5px;line-height:1.45">${esc(x.it.label)}. ${esc(x.it.clue)}</p></div>`).join("")}`; return; }
+  $("main").innerHTML=`<div class="hero"><h2>🔤 A to Z wheel</h2><p class="muted" style="margin:6px 0 0">One clue for each letter of the alphabet. The answer is an active ingredient of the formulary or the brand name of a clinic product, and it starts with that letter.</p></div>
+    <div class="card c-tools"><ul style="margin:0;padding-left:20px;line-height:1.6"><li><b>Four minutes</b> for the whole wheel.</li><li><b>Pass</b> a letter and it comes round again; a wrong answer closes it.</li><li><b>Spelling:</b> a slip of one letter is accepted (two in very long names) and you are shown the right spelling; the name of another drug is not a slip.</li><li>Q and Y have no drug of their own here: their answer only contains the letter.</li></ul>
+      <div class="actions" style="margin-top:12px"><button class="btn" data-act="mgrwstart" style="flex:1">Start the wheel</button></div></div>
+    <div class="card" style="padding:12px 14px"><div class="row space"><span class="muted">Best wheel</span><b>${R.b?R.b+" right":"-"}</b></div><div class="row space" style="margin-top:4px"><span class="muted">Wheels played</span><b>${R.n||0}</b></div></div>`; }
+
+// ===== Crossword: about eight words that cross; the letters of one word help with the next =====
+const CW={p:null,sel:0,idx:0};
+function cwTry(cand){ const cells={}, own={}, placed=[]; let minR=0,maxR=0,minC=0,maxC=0;
+  const can=(w,r,c,d)=>{ let cross=0; for(let i=0;i<w.length;i++){ const rr=r+(d?i:0), cc=c+(d?0:i), k=rr+","+cc, ch=cells[k];
+      if(ch){ if(ch!==w[i]||own[k].indexOf(d)>=0) return -1; cross++; } else if(d?(cells[rr+","+(cc-1)]||cells[rr+","+(cc+1)]):(cells[(rr-1)+","+cc]||cells[(rr+1)+","+cc])) return -1; }
+    if(cells[(r-(d?1:0))+","+(c-(d?0:1))]||cells[(r+(d?w.length:0))+","+(c+(d?0:w.length))]) return -1;
+    const nr0=Math.min(minR,r), nc0=Math.min(minC,c), nr1=Math.max(maxR,r+(d?w.length-1:0)), nc1=Math.max(maxC,c+(d?0:w.length-1)); if(nc1-nc0+1>12||nr1-nr0+1>13) return -1; return cross; };
+  const put=(it,r,c,d)=>{ const w=it.word; for(let i=0;i<w.length;i++){ const k=(r+(d?i:0))+","+(c+(d?0:i)); cells[k]=w[i]; (own[k]||(own[k]=[])).push(d); } placed.push({it:it,r:r,c:c,d:d});
+    minR=Math.min(minR,r); minC=Math.min(minC,c); maxR=Math.max(maxR,r+(d?w.length-1:0)); maxC=Math.max(maxC,c+(d?0:w.length-1)); };
+  put(cand[0],0,0,0); let crosses=0;
+  for(let n=1;n<cand.length&&placed.length<9;n++){ const w=cand[n].word; let best=null;
+    Object.keys(cells).forEach(k=>{ const p=k.split(","), r=+p[0], c=+p[1], ch=cells[k]; for(let i=0;i<w.length;i++){ if(w[i]!==ch) continue; [0,1].forEach(d=>{ if(own[k].indexOf(d)>=0) return; const sr=r-(d?i:0), sc=c-(d?0:i), x=can(w,sr,sc,d); if(x>=1){ const sc2=x+Math.random()*0.5; if(!best||sc2>best.s) best={s:sc2,x:x,r:sr,c:sc,d:d}; } }); } });
+    if(best){ put(cand[n],best.r,best.c,best.d); crosses+=best.x; } }
+  if(placed.length<6) return null;
+  placed.forEach(p=>{ p.r-=minR; p.c-=minC; }); const rows=maxR-minR+1, cols=maxC-minC+1;
+  return {rows:rows,cols:cols,words:placed,score:placed.length*10+crosses*3-rows*cols/25}; }
+function cwNew(){ const pool=wbBank().filter(x=>x.word&&x.word.length>=4&&x.word.length<=11), seen={}; const uniq=pool.filter(x=>seen[x.word]?false:(seen[x.word]=1)); let best=null;
+  for(let t=0;t<80;t++){ const cand=shuffle(uniq).slice(0,18).sort((a,b)=>b.word.length-a.word.length); const g=cwTry(cand); if(g&&(!best||g.score>best.score)) best=g; }
+  if(!best) return null;
+  const starts={}; best.words.forEach(w=>{ starts[w.r+","+w.c]=1; }); const order=Object.keys(starts).map(k=>k.split(",").map(Number)).sort((a,b)=>a[0]-b[0]||a[1]-b[1]), num={}; order.forEach((p,i)=>{ num[p[0]+","+p[1]]=i+1; });
+  const words=best.words.map(w=>({w:w.it.word,show:w.it.show,clue:w.it.clue,label:w.it.label,r:w.r,c:w.c,d:w.d,n:num[w.r+","+w.c]})).sort((a,b)=>a.d-b.d||a.n-b.n);
+  return {rows:best.rows,cols:best.cols,words:words,fill:{},wrong:{},t0:Date.now(),secs:0,checks:0,reveals:0,solved:0}; }
+function cwSave(){ try{ if(CW.p) localStorage.setItem("vp_cw",JSON.stringify(CW.p)); else localStorage.removeItem("vp_cw"); }catch(e){} }
+function cwLoad(){ if(CW.p) return; try{ const p=JSON.parse(localStorage.getItem("vp_cw")||"null"); if(p&&p.words&&p.words.length&&p.rows&&p.cols&&p.words.every(w=>typeof w.w==="string"&&typeof w.clue==="string")){ p.fill=p.fill||{}; p.wrong=p.wrong||{}; CW.p=p; CW.sel=0; CW.idx=0; p.t0=Date.now()-(p.secs||0)*1000; } }catch(e){} }
+function cwCell(w,i){ return (w.r+(w.d?i:0))+","+(w.c+(w.d?0:i)); }
+function cwSol(P){ const s={}; P.words.forEach(w=>{ for(let i=0;i<w.w.length;i++) s[cwCell(w,i)]=w.w[i]; }); return s; }
+function cwDone(P){ const s=cwSol(P); return Object.keys(s).every(k=>P.fill[k]===s[k]); }
+function cwTouch(){ const P=CW.p; if(!P) return; if(!P.solved){ P.secs=Math.round((Date.now()-P.t0)/1000); if(cwDone(P)){ P.solved=1; const R=mgRec("cw"); R.n=(R.n||0)+1; if(!P.reveals) R.b=(R.b||0)+1; save(); } } cwSave(); }
+function cwType(ch){ const P=CW.p; if(!P||P.solved) return; const w=P.words[CW.sel], k=cwCell(w,CW.idx); P.fill[k]=ch; delete P.wrong[k]; if(CW.idx<w.w.length-1) CW.idx++; cwTouch(); }
+function cwBack(){ const P=CW.p; if(!P||P.solved) return; const w=P.words[CW.sel]; let k=cwCell(w,CW.idx); if(!P.fill[k]&&CW.idx>0){ CW.idx--; k=cwCell(w,CW.idx); } delete P.fill[k]; delete P.wrong[k]; cwTouch(); }
+function cwPick(r,c){ const P=CW.p; if(!P) return; const hits=[]; P.words.forEach((w,wi)=>{ const i=w.d?(c===w.c?r-w.r:-1):(r===w.r?c-w.c:-1); if(i>=0&&i<w.w.length) hits.push([wi,i]); }); if(!hits.length) return;
+  const cur=hits.find(h=>h[0]===CW.sel), same=cur&&cur[1]===CW.idx; const pick=cur&&!same?cur:(hits.find(h=>h[0]!==CW.sel)||hits[0]); CW.sel=pick[0]; CW.idx=pick[1]; }
+function cwKey(k){ const P=CW.p; if(!P||P.solved) return false; if(/^[a-z]$/.test(k)){ cwType(k.toUpperCase()); render(); return true; } if(k==="backspace"){ cwBack(); render(); return true; }
+  const w=P.words[CW.sel]; if((k==="arrowright"&&!w.d)||(k==="arrowdown"&&w.d)){ if(CW.idx<w.w.length-1){ CW.idx++; render(); } return true; } if((k==="arrowleft"&&!w.d)||(k==="arrowup"&&w.d)){ if(CW.idx>0){ CW.idx--; render(); } return true; }
+  if(k==="tab"||k==="enter"){ CW.sel=(CW.sel+1)%P.words.length; CW.idx=0; render(); return true; } return false; }
+function renderCross(){ topbar("Crossword"); backTo("games"); $("topprog").innerHTML=""; CW.ask=0; cwLoad(); const R=mgRec("cw"), P=CW.p;
+  if(!P){ $("main").innerHTML=`<div class="hero"><h2>✏️ Crossword</h2><p class="muted" style="margin:6px 0 0">About eight words that cross. Each one is an active ingredient of the formulary or the brand name of a clinic product; the clue says what it is for.</p></div>
+      <div class="card c-tools"><ul style="margin:0;padding-left:20px;line-height:1.6"><li>Tap a square, then type with the keyboard under the grid.</li><li>Tap the same square again to switch between across and down.</li><li><b>Check</b> marks the wrong letters; <b>Reveal word</b> fills in the one you are on.</li><li>The crossword is kept on this device until you finish it or start another.</li></ul>
+        <div class="actions" style="margin-top:12px"><button class="btn" data-act="mgcwnew" style="flex:1">New crossword</button></div></div>
+      <div class="card" style="padding:12px 14px"><div class="row space"><span class="muted">Crosswords solved</span><b>${R.n||0}</b></div><div class="row space" style="margin-top:4px"><span class="muted">Solved with no word revealed</span><b>${R.b||0}</b></div></div>`; return; }
+  if(CW.sel>=P.words.length) CW.sel=0; const W=P.words[CW.sel]; if(CW.idx>=W.w.length) CW.idx=0;
+  const sol=cwSol(P), nums={}, inSel={}; P.words.forEach(w=>{ nums[w.r+","+w.c]=w.n; }); for(let i=0;i<W.w.length;i++) inSel[cwCell(W,i)]=1; const curK=cwCell(W,CW.idx);
+  let grid=""; for(let r=0;r<P.rows;r++) for(let c=0;c<P.cols;c++){ const k=r+","+c; grid+=sol[k]?`<button class="cw-c${inSel[k]?" in":""}${k===curK&&!P.solved?" cur":""}${P.wrong[k]?" bad":""}${P.solved?" ok":""}" data-act="mgcwcell" data-r="${r}" data-c="${c}" aria-label="Row ${r+1}, column ${c+1}">${nums[k]?`<small>${nums[k]}</small>`:""}${P.fill[k]||""}</button>`:`<span class="cw-x"></span>`; }
+  const full=w=>range(w.w.length).every(i=>P.fill[cwCell(w,i)]);
+  const list=d=>P.words.map((w,wi)=>w.d===d?`<button class="cw-clue${wi===CW.sel?" on":""}" data-act="mgcwword" data-i="${wi}"><b>${w.n}</b> ${esc(w.clue)} <span class="muted">(${w.w.length}${P.solved?": "+esc(w.show):""})</span>${full(w)&&!P.solved?" ✓":""}</button>`:"").join("");
+  const mm=Math.floor(P.secs/60)+":"+String(P.secs%60).padStart(2,"0");
+  const kb=P.solved?"":`<div class="cw-kb">${["QWERTYUIOP","ASDFGHJKL","ZXCVBNM"].map((row,ri)=>`<div>${row.split("").map(ch=>`<button data-act="mgcwkey" data-k="${ch}">${ch}</button>`).join("")}${ri===2?`<button data-act="mgcwkey" data-k="back" class="wide" aria-label="Delete">⌫</button>`:""}</div>`).join("")}</div>`;
+  const acts=`<div class="actions" style="flex-wrap:wrap;justify-content:center;margin-top:10px"><button class="btn ghost small" data-act="mgcwcheck">Check</button><button class="btn ghost small" data-act="mgcwreveal">Reveal word</button><button class="btn ghost small" data-act="mgcwnew" data-ask="1">New crossword</button></div>`;
+  $("main").innerHTML=`${P.solved?`<div class="card c-tools done-banner" style="padding:16px"><div class="big">🎉</div><h2 style="margin:4px 0">Solved in ${mm}</h2><p class="muted">${P.checks} check${P.checks===1?"":"s"} · ${P.reveals} word${P.reveals===1?"":"s"} revealed · crosswords solved: ${R.n}</p><div class="actions" style="justify-content:center"><button class="btn" data-act="mgcwnew">New crossword</button><button class="btn ghost" data-act="go" data-v="games">Minigames</button></div></div>`:""}
+    <div class="card c-tools" style="padding:12px"><div class="cw-grid" style="grid-template-columns:repeat(${P.cols},1fr);max-width:${P.cols*40}px">${grid}</div>
+      ${P.solved?"":`<div class="cw-dock"><div class="cw-bar"><span class="chip mode-chip">${W.n} ${W.d?"Down":"Across"} · ${W.w.length} letters</span> <span class="chip gray">${esc(W.label)}</span><p>${esc(W.clue)}</p></div>${kb}</div>${acts}`}</div>
+    <div class="section-label">Across</div><div class="card" style="padding:6px 8px">${list(0)||`<p class="muted" style="margin:6px">None</p>`}</div>
+    <div class="section-label">Down</div><div class="card" style="padding:6px 8px">${list(1)||`<p class="muted" style="margin:6px">None</p>`}</div>`; }
+function wgCards(){ const rw=mgRec("rw"), cw=mgRec("cw"); cwLoad(); const P=CW.p;
+  return `<button class="mode c-tools" data-act="mgopen2" data-s="wheel"><div class="ic">🔤</div><div class="t"><b>A to Z wheel</b><span>A clue for every letter, four minutes, type the answer${rw.b?" · best "+rw.b:""}</span></div><div class="pct">${RW.scr==="play"?"▶":rw.b||"New"}</div></button>
+    <button class="mode c-tools" data-act="mgopen2" data-s="cross"><div class="ic">✏️</div><div class="t"><b>Crossword</b><span>${P&&!P.solved?"One in progress, kept on this device":"Words that cross: drugs and clinic brands"}${cw.n?" · solved "+cw.n:""}</span></div><div class="pct">${P&&!P.solved?"▶":cw.n||"New"}</div></button>`; }
+function wgAct(a,d){ if(a.slice(0,4)!=="mgrw"&&a.slice(0,4)!=="mgcw"&&a!=="mgopen2") return false; const P=CW.p;
+  switch(a){
+    case "mgopen2": if(d.s==="wheel"){ if(RW.scr!=="play") RW.scr="home"; go("wheel"); } else if(d.s==="cross"){ cwLoad(); go("cross"); } return true;
+    case "mgrwstart": rwStart(); window.scrollTo(0,0); render(); return true;
+    case "mgrwans": { const i=$("rwin"); rwAnswer(i?i.value:d.v||""); render(); return true; }
+    case "mgrwpass": rwPass(); render(); return true;
+    case "mgcwnew": if(d.ask&&P&&!P.solved&&Object.keys(P.fill).length&&CW.ask!==1){ CW.ask=1; const b=document.querySelector('#main [data-act="mgcwnew"][data-ask]'); if(b) b.textContent="Tap again to drop this one"; return true; }
+      CW.ask=0; CW.p=cwNew(); CW.sel=0; CW.idx=0; cwSave(); window.scrollTo(0,0); render(); return true;
+    case "mgcwcell": cwPick(+d.r,+d.c); render(); return true;
+    case "mgcwword": if(P&&P.words[+d.i]){ CW.sel=+d.i; CW.idx=0; const w=P.words[CW.sel]; for(let i=0;i<w.w.length;i++){ if(!P.fill[cwCell(w,i)]){ CW.idx=i; break; } } render(); const g=document.querySelector("#main .cw-grid"); if(g&&g.scrollIntoView) try{ g.scrollIntoView({block:"start",behavior:"smooth"}); }catch(e){} } return true;
+    case "mgcwkey": if(d.k==="back") cwBack(); else cwType(String(d.k||"").toUpperCase().slice(0,1)); render(); return true;
+    case "mgcwcheck": if(P&&!P.solved){ const s=cwSol(P); P.wrong={}; Object.keys(P.fill).forEach(k=>{ if(P.fill[k]!==s[k]) P.wrong[k]=1; }); P.checks++; cwTouch(); render(); } return true;
+    case "mgcwreveal": if(P&&!P.solved){ const w=P.words[CW.sel]; for(let i=0;i<w.w.length;i++){ const k=cwCell(w,i); P.fill[k]=w.w[i]; delete P.wrong[k]; } P.reveals++; cwTouch(); render(); } return true; }
+  return true; }
+
 // ---------- keyboard shortcuts (computer) ----------
 document.addEventListener("keydown", e=>{
   if(e.ctrlKey||e.metaKey||e.altKey) return; const t=e.target; if(t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable)) return;
   const main=$("main"); if(!main) return; const k=e.key.toLowerCase();
   if(view==="cards"&&(k==="1"||k==="2"||k==="3")){ if(typeof fcKey==="function"&&fcKey(k)) e.preventDefault(); return; }
   if(view==="shift"){ if(nsKey(k)) e.preventDefault(); return; }
+  if(view==="cross"){ if(cwKey(k)) e.preventDefault(); return; }
   let i="abcdef".indexOf(k); if(i<0) i="123456".indexOf(k);
   if(i>=0){ const opts=[...main.querySelectorAll("button.opt:not([disabled])")]; if(opts[i]){ e.preventDefault(); opts[i].click(); } return; }
   if(k==="enter"||k==="arrowright"){ const nx=[...main.querySelectorAll("button[data-act$='next']")].filter(b=>b.offsetParent!==null&&!b.disabled)[0]; if(nx){ e.preventDefault(); nx.click(); } }
 });
 // ---------- boot ----------
-(function(){ try{ const l=document.createElement("link"); l.rel="icon"; l.type="image/png"; l.href=FAVICON; document.head.appendChild(l); }catch(e){} const h=location.hash.replace("#",""); if(MODES[h]||h==="stats"||h==="review"||h==="theory"||h==="games"||h==="shift"||h==="mystery"||h==="dial"||h==="sort"||h==="ward"||TOOL_VIEWS.indexOf(h)>=0) view=h; if(linkStores()){ try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){} } render(); cloudInit(); gsSoon(200); })();
+(function(){ try{ const l=document.createElement("link"); l.rel="icon"; l.type="image/png"; l.href=FAVICON; document.head.appendChild(l); }catch(e){} const h=location.hash.replace("#",""); if(MODES[h]||h==="stats"||h==="review"||h==="theory"||h==="games"||h==="shift"||h==="mystery"||h==="dial"||h==="sort"||h==="ward"||h==="wheel"||h==="cross"||TOOL_VIEWS.indexOf(h)>=0) view=h; if(linkStores()){ try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){} } render(); cloudInit(); gsSoon(200); })();
 </script>
 <script>
 if("serviceWorker" in navigator){ window.addEventListener("load", ()=>{ navigator.serviceWorker.register("sw.js").then(reg=>{
