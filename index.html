@@ -317,6 +317,21 @@ html:not([data-view=home]) main{max-width:920px;width:100%;margin:0 auto;box-siz
 #main.enter > .ns-card.ns-bad,.ns-card.ns-bad{animation:ns-shake .36s ease-out both}
 #main.enter > .ns-card.ns-ok,.ns-card.ns-ok{animation:ns-pop .3s ease-out both}
 @media (prefers-reduced-motion:reduce){ .ns-card.ns-bad,.ns-card.ns-ok{animation:none} .ns-timer>div{transition:none} }
+
+/* 27 Dec 2026: Drug of the day, Dose dial, Ward keeper */
+.md-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.md-t{border-radius:10px;padding:6px 8px;font-size:12.5px;line-height:1.3;background:var(--soft2);overflow-wrap:anywhere}
+.md-t.s2{background:var(--ok-bg);box-shadow:inset 0 0 0 1.5px var(--ok)}
+.md-t.s1{background:var(--warn-bg);box-shadow:inset 0 0 0 1.5px var(--warn)}
+.md-l{display:block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:var(--muted);margin-bottom:2px}
+.dd-read{text-align:center;font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;margin:14px 0 6px;line-height:1.1}
+.dd-read small{font-size:16px;font-weight:600;color:var(--muted)}
+#ddr{accent-color:var(--ok);height:34px;margin:0}
+.dd-scale{display:flex;justify-content:space-between;padding:0 11px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.dd-scale span{width:0;display:flex;justify-content:center;white-space:nowrap}
+.wk-bar{height:14px;border-radius:8px;background:var(--line);overflow:hidden;margin-top:5px}
+.wk-bar>div{height:100%;border-radius:8px;transition:width .4s ease}
+@media (prefers-reduced-motion:reduce){ .wk-bar>div{transition:none} }
 </style>
 </head>
 <body>
@@ -12178,6 +12193,12 @@ function mergeX(a,b){ a=a||{}; b=b||{}; const out=freshX();
   { const ta=a.tord, tb=b.tord, t=(tb&&tb.o&&(!ta||!ta.o||(tb.u||0)>(ta.u||0)))? tb : ta; if(t&&t.o) out.tord={o:t.o.slice(),u:t.u||0}; }   // own order of the tools: the newest arrangement wins
   { const p=phPlanMerge(a.phplan,b.phplan); if(p) out.phplan=p; }   // the 3-day pharmacy plan: merged step by step
   { const pa=a.phpic, pb=b.phpic, p=(pb&&pb.m&&(!pa||!pa.m||(pb.u||0)>(pa.u||0)))? pb : pa; if(p&&p.m) out.phpic={m:JSON.parse(JSON.stringify(p.m)),u:p.u||0}; }   // which picture each pharmacy product uses: the newest set of choices wins
+  // the other minigames: best scores and counts, the highest of the two; Drug of the day, per day the game that got further; Ward keeper, the patient changed last
+  if(a.mg||b.mg){ const A=a.mg||{}, B=b.mg||{}, o={};
+    ["dd","ss","sa","wr"].forEach(k=>{ if(A[k]||B[k]){ const x=A[k]||{}, y=B[k]||{}; o[k]={b:Math.max(x.b||0,y.b||0),n:Math.max(x.n||0,y.n||0)}; } });
+    if(A.md||B.md){ const x=(A.md||{}).d||{}, y=(B.md||{}).d||{}, dd={}; Object.keys(x).concat(Object.keys(y)).forEach(k=>{ const p=x[k], q=y[k]; dd[k]=!q?p:!p?q:(((q.f?1:0)-(p.f?1:0))||((q.g||[]).length-(p.g||[]).length))>0?q:p; }); o.md={d:dd}; }
+    if(A.wk||B.wk) o.wk=((B.wk||{}).u||0)>((A.wk||{}).u||0)?B.wk:(A.wk||B.wk);
+    out.mg=JSON.parse(JSON.stringify(o)); }
   // Night shift records: the best of the two devices
   if(a.ns||b.ns){ const na=a.ns||{}, nb=b.ns||{}; out.ns={b:Math.max(na.b||0,nb.b||0),n:Math.max(na.n||0,nb.n||0),w:Math.max(na.w||0,nb.w||0),s:Math.max(na.s||0,nb.s||0),u:Math.max(na.u||0,nb.u||0)}; }
   return out; }
@@ -12696,6 +12717,7 @@ function renderTools(){
 function renderTool(v){ if(v==="revall") return renderRevAll(); if(v==="plan") return renderPlan(); if(v==="pharm") return renderPharm(); if(v==="cards") return renderCards(); if(v==="kit") return renderKit(); if(v==="mock") return renderMock(); if(v==="proto") return renderProto(); if(v==="anes") return renderAnes(); if(v==="vacc") return renderVacc(); if(v==="breeds") return renderBreeds(); if(v==="dgame") return renderDgame(); if(v==="sounds") return renderSounds(); if(v==="lungpat") return renderLungpat(); if(v==="snap") return renderSnap(); if(v==="cells") return renderCells(); if(v==="tools") renderTools(); else if(v==="daily") renderDaily(); else if(v==="calc") renderCalc(); else if(v==="ref") renderRef(); else if(v==="phrases") renderPhrases(); else if(v==="saved") renderSaved(); }
 function toolsAct(a,d){
   if(nsAct(a,d)) return;
+  if(mgAct(a,d)) return;
   if(breedsAct(a,d)) return;
   if(extraToolsAct(a,d)) return;
   if(dgAct(a,d)) return;
@@ -14025,7 +14047,7 @@ function go(v){ if(v!=="sounds"&&typeof sndStop==="function") sndStop(true); if(
   render();
   window.scrollTo(0, (v==="home"||v==="tools"||v==="games")?(SCR[scrKey()]||0):0);
 }
-window.addEventListener("hashchange", ()=>{ const h=location.hash.replace("#",""); if(MODES[h]||h==="home"||h==="stats"||h==="review"||h==="theory"||h==="games"||h==="shift"||TOOL_VIEWS.indexOf(h)>=0){ view=h||"home"; render(); } });
+window.addEventListener("hashchange", ()=>{ const h=location.hash.replace("#",""); if(MODES[h]||h==="home"||h==="stats"||h==="review"||h==="theory"||h==="games"||h==="shift"||h==="mystery"||h==="dial"||h==="sort"||h==="ward"||TOOL_VIEWS.indexOf(h)>=0){ view=h||"home"; render(); } });
 
 // ---------- shell ----------
 function topbar(title, extra=""){
@@ -14047,6 +14069,10 @@ function renderView(){
   else if(view==="theory") renderTheory();
   else if(view==="games") renderGames();
   else if(view==="shift") renderShift();
+  else if(view==="mystery") renderMystery();
+  else if(view==="dial") renderDial();
+  else if(view==="sort") renderSort();
+  else if(view==="ward") renderWard();
   else if(view==="basic") renderBasic();
   else if(view==="quiz"||view==="drugs"||view==="anat") renderMcq(view);
   else if(view==="cases") renderCases();
@@ -14775,6 +14801,7 @@ function renderGames(){ topbar(); $("topprog").innerHTML=""; const rec=nsRec(), 
     <div class="hero"><h2>Minigames</h2><p class="muted" style="margin:6px 0 0">Short games made from the questions of the app, for spare minutes.</p></div>
     <div class="modes">
       <button class="mode c-tools" data-act="nsopen"><div class="ic">🌙</div><div class="t"><b>Night shift</b><span>${live?`Shift in progress: ${nsClock(R.n)}, ${R.score} points`:"24 patients from 22:00 to 06:00. Three lives, a perk every hour, timed emergencies"}${rec.b?` · best ${rec.b}`:""}</span></div><div class="pct">${live?"▶":rec.b?rec.b:"New"}</div></button>
+      ${mgCards()}
       ${dgCard()}
     </div>`; }
 function renderShift(){ topbar("Night shift"); backTo("games"); $("topprog").innerHTML=""; const rec=nsRec(), R=NS.run, br=t=>esc(t||"").replace(/\n/g,"<br>");
@@ -14817,6 +14844,198 @@ function nsKey(k){ const R=NS.run;
   if(NS.scr==="perk"&&R&&R.offer){ const i="123".indexOf(k); if(i>=0&&R.offer[i]){ nsAct("nsperk",{s:R.offer[i]}); return true; } }
   return false; }
 
+const PH_ROUTE={"a0":["IV","IM","SC","Oral"],"a1":["Oral","IV"],"a2":["IV","Oral","Inhaled","Eye","Ear"],"a3":["Oral"],"a4":["IV","IM","SC","Intratracheal"],"a5":["Oral"],"a158":["SC"],"a159":["IV","IM","SC"],"a6":["Oral"],"a7":["Oral"],"a8":["Oral","SC","IM"],"a160":["IV","IM","SC","Oral"],"a9":["IV","SC","Eye"],"a10":["Oral"],"a11":["IM"],"a12":["IV","IM","SC","Intratracheal","Eye"],"a13":["Oral","IV"],"a14":["SC"],"a15":["Oral"],"a16":["Topical","Ear","Eye","Oral","IV","IM"],"a17":["Oral","IM"],"a18":["Local block"],"a19":["IV","IM","Oral"],"a20":["SC","IM","IV"],"a21":["IV","IM","SC","Oral"],"a161":["Oral"],"a22":["IV","Oral"],"a23":["Eye"],"a24":["Oral","SC","IV"],"a25":["Oral","IM","SC"],"a26":["IV","IM","SC"],"a27":["Oral"],"a28":["SC"],"a29":["IV","IM","SC"],"a30":["Oral"],"a31":["Oral"],"a32":["Eye","Oral","IV","IM","SC"],"a33":["Topical","Oral"],"a34":["Oral","IM","IV"],"a35":["Oral","Eye","IV"],"a36":["Oral"],"a37":["Oral"],"a38":["Oral"],"a39":["Oral"],"a40":["SC"],"a41":["Topical","Ear","Nasal"],"a42":["Oral","SC","IM","IV"],"a43":["Oral"],"a44":["Oral"],"a45":["IV","IM","SC","Oral","Eye","Ear"],"a46":["IV","IM","SC","Oral"],"a47":["IV","Rectal","Oral"],"a48":["Oral"],"a49":["Oral"],"a50":["Oral","IV","IM"],"a51":["Oral"],"a162":["IV"],"a52":["IV"],"a53":["Eye"],"a54":["IV","Oral","SC"],"a55":["Oral"],"a56":["Topical","Nasal"],"a57":["Oral","SC"],"a163":["IV","Oral","Nasal"],"a58":["SC","IV"],"a59":["Topical"],"a60":["Topical"],"a61":["IV","IM","Oral"],"a62":["Oral"],"a164":["IV","Topical"],"a63":["Ear"],"a165":["IV"],"a64":["Oral","Topical"],"a65":["SC"],"a66":["Oral","IV","IM","SC"],"a67":["Eye","Topical","Ear"],"a166":["Oral"],"a68":["Eye"],"a69":["IV","IM","SC","Eye","Ear"],"a167":["IV"],"a168":["IV","IM"],"a70":["Topical"],"a71":["SC","IV"],"a72":["Eye","Oral"],"a169":["Oral"],"a73":["Topical","Ear"],"a170":["IM","SC"],"a171":["SC","IM","IV"],"a172":["Inhaled"],"a74":["Oral"],"a75":["Ear","Oral","SC"],"a76":["IV","IM"],"a77":["Oral","Topical"],"a78":["Eye"],"a79":["Oral","Rectal"],"a80":["Oral","IV","Rectal"],"a81":["Oral"],"a82":["Local block","IV","Topical"],"a83":["IM","IV","Oral"],"a84":["SC"],"a173":["IV"],"a85":["Oral","SC","IV","Ear"],"a86":["SC","IV","Oral"],"a87":["IV","IM","SC"],"a88":["Oral","SC"],"a89":["IV","IM","Local block","Oral"],"a174":["Oral"],"a90":["IM","Oral","IV"],"a91":["IV","IM","SC","Oral"],"a92":["Oral","IV","SC"],"a93":["Topical","Ear"],"a94":["IV","IM","Rectal"],"a95":["Oral"],"a96":["Oral","Topical"],"a97":["Topical"],"a175":["IV","IM","SC","Intratracheal"],"a98":["Oral","Rectal","Topical","Eye","Ear"],"a99":["Eye"],"a100":["Topical","Ear","Oral"],"a101":["Oral"],"a102":["Eye"],"a103":["Oral","IV"],"a104":["IV","Oral"],"a105":["Oral","IM","SC"],"a176":["IV","IM","SC"],"a106":["IV","Oral"],"a177":["Oral","IV"],"a107":["IV"],"a108":["Topical"],"a109":["Oral","IV","IM"],"a110":["Oral","IV"],"a111":["Oral","IV"],"a112":["Oral"],"a113":["Topical"],"a114":["Topical","Ear","Eye"],"a115":["Oral"],"a116":["IV","Oral","SC"],"a117":["Oral","Topical","SC","IM"],"a178":["Oral"],"a118":["Oral","IV","IM","Eye","Topical","Ear"],"a119":["Topical"],"a179":["IV"],"a120":["Oral"],"a121":["Topical"],"a122":["Oral","SC","IV"],"a123":["Oral"],"a180":["Oral","SC"],"a181":["Local block"],"a124":["Oral"],"a125":["Inhaled"],"a126":["Oral","Topical"],"a127":["Topical"],"a182":["Inhaled"],"a128":["Oral"],"a129":["Topical"],"a130":["Oral"],"a131":["Oral"],"a183":["IV"],"a132":["IM","Oral"],"a133":["Oral"],"a134":["Oral"],"a135":["Oral"],"a136":["Eye"],"a137":["Oral","IV","SC"],"a138":["Eye","Topical","Oral"],"a139":["IV","IM"],"a140":["Oral"],"a141":["Oral","Topical","Ear"],"a184":["Oral","IM","SC","IV"],"a142":["Oral","Topical"],"a143":["Eye"],"a144":["IV","IM","SC","Eye"],"a145":["Oral"],"a146":["Oral"],"a147":["Oral","IV"],"a148":["IM","Topical","Ear"],"a149":["Oral","SC"],"a150":["Ear"],"a151":["Eye"],"a152":["Oral"],"a153":["SC","IM","IV"],"a154":["SC","IM","Oral"],"a155":["SC","Oral"],"a156":["SC","Oral"],"a157":["IM","SC","IV"]};   // 27 Dec 2026: routes per active ingredient, from the formulary workbook
+// ---------- MINIGAMES 2 (27 Dec 2026): Drug of the day, Dose dial, Speed sort and Ward keeper. They use the formulary, the clinic products and the quiz as they are ----------
+const MG_RE=/(\d+(?:\.\d+)?)(?:\s*(?:-|–|to)\s*(\d+(?:\.\d+)?))?\s*(mg|micrograms?|mcg|µg|μg)\/kg/;
+function mgS(){ const X=xs(); if(!X.mg) X.mg={}; return X.mg; }
+function mgRec(k){ const S=mgS(); if(!S[k]) S[k]={b:0,n:0}; return S[k]; }
+function mgBr(t){ return esc(t||"").replace(/\n/g,"<br>"); }
+// one question with four options, from a quiz question, a clinic product or an active ingredient of the formulary
+function gqQuiz(m,i){ const d=MCQ[m].data()[i], o=shuffle(d.o); return {key:m+":"+mkey(d),src:m,cat:String(d.c||"").replace(/^Basics · /,""),text:d.q,opts:o,right:o.indexOf(d.o[0]),e:d.e,raw:d}; }
+function gqProd(x){ const k=phGives(x)||Math.random()<0.5?"u":"a", o=phOpts(x,k); return {key:"p"+k+":"+x.id,src:"pharm",cat:"Clinic pharmacy",text:k==="a"?"Which active ingredient is in "+x.n+"?":"What is "+x.n+" for?",opts:o,right:o.indexOf(x[k]),e:x.n+": "+x.a+". "+x.u}; }
+function gqDose(a,k){ const f=k==="d"?"h":"u", right=a[f], seen=new Set([String(right).toLowerCase()]), c=[];
+  phShuffle((k==="d"?a.dd:a.du)||[]).forEach(kk=>{ const y=phAc(kk), v=y&&y[f]; if(v&&c.length<3&&!seen.has(v.toLowerCase())){ seen.add(v.toLowerCase()); c.push(v); } }); if(c.length<3||!right) return null;
+  const o=phShuffle(c.concat([right])); return {key:k+":"+a.k,src:"form",cat:k==="d"?"Dose":"Formulary",text:k==="d"?"What is the dose of "+a.n+"?":"What is "+a.n+" used for?",opts:o,right:o.indexOf(right),e:k==="d"?(a.d||a.h):(a.uf||a.u)}; }
+function gqOk(q){ return !!q&&q.right>=0&&q.opts.length===4&&new Set(q.opts).size===4&&!!q.text; }
+function gqRecord(q,ok){ if(q&&q.raw&&(q.src==="quiz"||q.src==="drugs")){ const kk=mkey(q.raw), st=store[q.src]; st.done[kk]=true; st.correct[kk]=ok; markWrong(st,kk,ok); srsMark(q.src,kk,ok); } }
+function gqOpts(q,sel,actName){ const done=sel!==null; return q.opts.map((o,i)=>`<button class="opt${done?(i===q.right?" correct":i===sel?" wrong":" dim"):""}" data-act="${actName}" data-i="${i}" ${done?"disabled":""}>${String.fromCharCode(65+i)}. ${esc(o)}</button>`).join(""); }
+
+// ===== Drug of the day: one mystery active ingredient a day, six guesses; each guess says what it shares with the answer =====
+const MD={mode:"day",day:0,target:null,guess:[],q:"",over:false,won:false};
+function mdPick(day){ let h=Math.imul(day,-1640531535)>>>0; h^=h>>>15; h=Math.imul(h,-2048144789)>>>0; h^=h>>>13; return PH_DOSE[(h>>>0)%PH_DOSE.length]; }
+function mdSp(a){ const t=String(a.sp||"").split(/[(:]/)[0].toLowerCase(), s=[]; if(/dog/.test(t)) s.push("Dog"); if(/cat/.test(t)) s.push("Cat"); return s; }
+function mdShelves(a){ const s=[]; a.ids.forEach(id=>{ const x=phById(id); if(x&&s.indexOf(x.g)<0) s.push(x.g); }); if(a.sh&&s.indexOf(a.sh)<0) s.push(a.sh); return s; }
+function mdDose(a){ const m=a.h&&a.h.match(MG_RE); if(!m) return null; const f=/^mg/.test(m[3])?1:0.001; return {lo:+m[1]*f,hi:+(m[2]||m[1])*f,txt:m[0]}; }
+function mdSet(x,y){ if(!x.length&&!y.length) return 2; const c=x.filter(v=>y.indexOf(v)>=0).length; return c===x.length&&c===y.length?2:c?1:0; }
+function mdTiles(g,t){ const gs=mdShelves(g), ts=mdShelves(t), gp=mdSp(g), tp=mdSp(t), gr=PH_ROUTE[g.k]||[], tr=PH_ROUTE[t.k]||[], gd=mdDose(g), td=mdDose(t), gl=g.n.toLowerCase(), tl=t.n.toLowerCase();
+  const dose=!gd?{s:td?0:2,v:"no mg/kg dose"+(td?"":" either")}:!td?{s:0,v:gd.txt+" · the answer has no mg/kg dose"}:(gd.lo<=td.hi*1.0001&&td.lo<=gd.hi*1.0001)?{s:2,v:gd.txt+" · same range"}:{s:0,v:gd.txt+(td.lo>gd.hi?" · ⬆ the answer is higher":" · ⬇ the answer is lower")};
+  return [{l:"Class",s:g.sg&&g.sg===t.sg?2:g.g===t.g?1:0,v:g.g+(g.sg?": "+g.sg:"")},
+    {l:"Shelf",s:mdSet(gs,ts),v:gs.join(", ")||"Not on the shelves"},
+    {l:"Species",s:mdSet(gp,tp),v:gp.join(" and ")||"Neither"},
+    {l:"Route",s:mdSet(gr,tr),v:gr.join(", ")||"-"},
+    {l:"Dose",s:dose.s,v:dose.v},
+    {l:"A to Z",s:gl[0]===tl[0]?2:0,v:g.n[0].toUpperCase()+(gl[0]===tl[0]?" · same first letter":tl>gl?" · ➡ the answer comes later":" · ⬅ the answer comes earlier")}]; }
+function mdDays(){ const S=mgS(); if(!S.md) S.md={d:{}}; if(!S.md.d) S.md.d={}; return S.md.d; }
+function mdStreak(){ const D=mdDays(); let d=dayNum(), n=0; if(!(D[d]&&D[d].f)) d--; while(D[d]&&D[d].f&&D[d].w){ n++; d--; } return n; }
+function mdOpen(mode){ MD.mode=mode; MD.q=""; if(mode==="day"){ MD.day=dayNum(); MD.target=mdPick(MD.day); const e=mdDays()[MD.day]; MD.guess=e?(e.g||[]).filter(k=>!!phAc(k)):[]; MD.over=!!(e&&e.f); MD.won=!!(e&&e.w); }
+  else { MD.target=PH_DOSE[Math.floor(Math.random()*PH_DOSE.length)]; MD.guess=[]; MD.over=false; MD.won=false; } }
+function mdGuess(k){ const a=phAc(k); if(!a||MD.over||!MD.target||MD.guess.indexOf(k)>=0) return; MD.guess.push(k); MD.q="";
+  if(k===MD.target.k){ MD.over=true; MD.won=true; } else if(MD.guess.length>=6){ MD.over=true; MD.won=false; }
+  if(MD.mode==="day"){ const D=mdDays(); D[MD.day]={g:MD.guess.slice(),f:MD.over?1:0,w:MD.won?1:0}; Object.keys(D).map(Number).sort((x,y)=>y-x).slice(60).forEach(d=>{ delete D[d]; }); save(); } }
+function mdSug(){ const q=MD.q.trim().toLowerCase(); if(q.length<1) return ""; const hit=PH_DOSE.filter(a=>MD.guess.indexOf(a.k)<0&&a.n.toLowerCase().split(/[^a-z0-9]+/).some(w=>w.indexOf(q)===0)).slice(0,8);
+  return hit.length?hit.map(a=>`<button class="btn ghost small" data-act="mgmdguess" data-k="${a.k}" style="text-align:left">${esc(a.n)}</button>`).join(""):`<span class="muted" style="font-size:13px">No active ingredient of the formulary starts like that.</span>`; }
+function renderMystery(){ topbar("Drug of the day"); backTo("games"); $("topprog").innerHTML=""; if(!MD.target) mdOpen("day"); if(MD.mode==="day"&&MD.day!==dayNum()) mdOpen("day");
+  const t=MD.target, left=6-MD.guess.length, st=mdStreak();
+  const rowsArr=MD.guess.map((k,i)=>{ const g=phAc(k), hit=k===t.k; return `<div class="card" style="padding:10px 12px"><div class="row space" style="gap:8px"><b>${i+1}. ${esc(g.n)}</b><span>${hit?"✅":""}</span></div><div class="md-tiles">${mdTiles(g,t).map(x=>`<div class="md-t s${x.s}"><span class="md-l">${x.l}</span>${esc(x.v)}</div>`).join("")}</div></div>`; }), rows=rowsArr.slice().reverse().join("");
+  const end=MD.over?`<div class="card c-tools done-banner" style="padding:18px 16px"><div class="big">${MD.won?"🎉":"🔎"}</div><h2 style="margin:4px 0">${MD.won?"Solved in "+MD.guess.length+" of 6":"Not this time"}</h2>
+      <p style="font-size:19px;font-weight:800;margin:4px 0">${esc(t.n)}</p><p class="muted" style="margin:0 0 6px">${esc(t.g)}${t.sg?": "+esc(t.sg):""}</p>
+      <p style="text-align:left;margin:8px 0 4px"><b>What it is for:</b> ${esc(t.u||"-")}</p>${t.h?`<p style="text-align:left;margin:0 0 4px"><b>Dose:</b> ${esc(t.h)}</p>`:""}
+      <div class="actions" style="justify-content:center;flex-wrap:wrap"><button class="btn ghost" data-act="mgmdcard" data-k="${t.k}">Open its flashcard</button><button class="btn" data-act="mgmdfree">Play a practice round</button></div>
+      ${MD.mode==="day"?`<p class="muted" style="font-size:13px;margin:8px 0 0">A new drug tomorrow${st?" · "+st+" day"+(st>1?"s":"")+" in a row":""}.</p>`:""}</div>`:"";
+  const play=MD.over?"":`<div class="card c-tools"><div class="row space"><b>${MD.mode==="day"?"Today's mystery drug":"Practice round"}</b><span class="chip gray">${left} guess${left===1?"":"es"} left</span></div>
+      <p class="muted" style="font-size:13.5px;line-height:1.45;margin:6px 0 10px">Type an active ingredient of the formulary. Each guess shows what it shares with the answer: green is the same, yellow is partly the same.</p>
+      <input id="mdq" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Start typing a drug name" value="${esc(MD.q)}" style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1.5px solid var(--line);font-size:16px;background:var(--card);color:var(--ink)" aria-label="Your guess">
+      <div id="mdsug" class="actions" style="flex-wrap:wrap;justify-content:flex-start;margin-top:8px">${mdSug()}</div></div>`;
+  $("main").innerHTML=`${end}${play}${rows?`<div class="section-label">Your guesses, newest first</div>${rows}`:""}
+    ${!MD.guess.length&&!MD.over?`<div class="card" style="padding:12px 14px"><b>The six clues</b><p class="muted" style="font-size:13.5px;line-height:1.5;margin:6px 0 0">Class (yellow: same group, green: same family) · Shelf in the clinic · Species · Route · Dose, compared by the first mg/kg figure of each dose line · A to Z, whether the answer comes earlier or later in the alphabet.</p></div>`:""}`;
+  const inp=$("mdq"); if(inp){ inp.addEventListener("input",()=>{ MD.q=inp.value; const s=$("mdsug"); if(s) s.innerHTML=mdSug(); });
+    inp.addEventListener("keydown",e=>{ if(e.key==="Enter"){ const b=$("mdsug").querySelector("button"); if(b){ e.preventDefault(); b.click(); } } }); } }
+
+// ===== Dose dial: set the dose of ten drugs on a dial that goes from 0.01 to 1000 =====
+const DD_VALS=(function(){ const b=[1,1.2,1.5,2,2.5,3,4,5,6,8], o=[]; for(let e=-2;e<=2;e++) b.forEach(v=>o.push(+(v*Math.pow(10,e)).toPrecision(3))); o.push(1000); return o; })();
+const DD={scr:"home",list:[],pos:0,score:0,idx:20,ans:null,res:[],t0:0,P:null};
+function ddPool(){ if(DD.P) return DD.P; return DD.P=PH_DOSE.map(a=>{ if(!a.h) return null; const m=a.h.match(MG_RE); if(!m) return null; const pre=a.h.slice(0,m.index); let tail=a.h.slice(m.index+m[0].length);
+    const cut=tail.search(/;|\(|\.\s|\.$|,?\s+or\s+(?=[\d(])|,?\s+then\s|,\s*(?=\d)|,\s*(?:cat|dog|but)\b|\s+up to\s+\d/); if(cut>=0) tail=tail.slice(0,cut);
+    const unit=/^mg/.test(m[3])?"mg/kg":"micrograms/kg"; return {k:a.k,lo:+m[1],hi:+(m[2]||m[1]),unit:unit,text:(pre+"___ "+unit+tail).replace(/\s+/g," ").trim()}; }).filter(Boolean); }
+function ddScore(it,v){ if(v>=it.lo*0.8&&v<=it.hi*1.25) return {p:100,k:"in",f:1}; const low=v<it.lo, f=low?it.lo/v:v/it.hi; return {p:f<=2?40:0,k:low?"low":"high",f:f}; }
+function ddStart(){ DD.list=shuffle(ddPool()).slice(0,10); DD.pos=0; DD.score=0; DD.res=[]; DD.scr="play"; ddNew(); }
+function ddNew(){ DD.idx=20; DD.ans=null; DD.t0=Date.now(); }
+function ddLock(){ if(DD.scr!=="play"||DD.ans) return; const it=DD.list[DD.pos], v=DD_VALS[DD.idx], r=ddScore(it,v), secs=(Date.now()-DD.t0)/1000, bonus=r.k==="in"?(secs<8?20:secs<15?10:0):0;
+  DD.ans={v:v,p:r.p+bonus,k:r.k,f:r.f,bonus:bonus}; DD.score+=DD.ans.p; DD.res.push({it:it,v:v,k:r.k,p:DD.ans.p}); }
+function ddNext(){ if(!DD.ans) return; DD.pos++; if(DD.pos>=DD.list.length){ const R=mgRec("dd"); DD.newBest=DD.score>(R.b||0); R.b=Math.max(R.b||0,DD.score); R.n=(R.n||0)+1; save(); DD.scr="end"; } else ddNew(); }
+function ddFmt(it){ return (it.lo===it.hi?it.lo:it.lo+"-"+it.hi)+" "+it.unit; }
+function renderDial(){ topbar("Dose dial"); backTo("games"); $("topprog").innerHTML=""; const R=mgRec("dd");
+  if(DD.scr==="play"&&!DD.list.length) DD.scr="home";
+  if(DD.scr==="play"){ const it=DD.list[DD.pos], a=phAc(it.k), A=DD.ans, v=DD_VALS[DD.idx];
+    const fb=A?`<div class="fb ${A.k==="in"?"ok":A.p?"warn":"bad"}"><b>${A.k==="in"?"✅ In range · +"+A.p+" points"+(A.bonus?" (speed +"+A.bonus+")":""):A.p?"⚠️ Close: "+(+A.f.toFixed(1))+" times too "+A.k+" · +"+A.p+" points":"❌ "+(A.f>=9.5?Math.round(A.f)+" times":(+A.f.toFixed(1))+" times")+" too "+A.k}</b><span style="display:block;margin-bottom:4px"><b style="display:inline">Formulary:</b> ${esc(ddFmt(it))} · you set ${A.v} ${esc(it.unit)}</span>${esc(a.h)}</div>
+        <div class="actions"><button class="btn" data-act="mgddnext">${DD.pos===DD.list.length-1?"See the result →":"Next drug →"}</button></div>`:"";
+    $("main").innerHTML=`<div class="card c-tools"><div class="ns-top"><span class="chip gray">Drug ${DD.pos+1} of ${DD.list.length}</span><span class="ns-score">${DD.score} pts</span></div>
+      <h3 style="margin:12px 0 4px;font-size:20px">${esc(a.n)}</h3><p style="margin:0 0 6px;line-height:1.45">${esc(it.text)}</p>
+      <div class="dd-read"><span id="ddval">${v}</span> <small>${esc(it.unit)}</small></div>
+      <input id="ddr" type="range" min="0" max="${DD_VALS.length-1}" step="1" value="${DD.idx}" ${A?"disabled":""} aria-label="Dose" style="width:100%">
+      <div class="dd-scale" aria-hidden="true"><span>0.01</span><span>0.1</span><span>1</span><span>10</span><span>100</span><span>1000</span></div>
+      ${A?"":`<div class="actions" style="justify-content:space-between;margin-top:12px"><button class="btn ghost" data-act="mgddstep" data-s="-1" aria-label="One step lower" style="min-width:56px">−</button><button class="btn" data-act="mgddlock" style="flex:1">Lock in</button><button class="btn ghost" data-act="mgddstep" data-s="1" aria-label="One step higher" style="min-width:56px">+</button></div>`}${fb}</div>`;
+    const r=$("ddr"); if(r&&!A) r.addEventListener("input",()=>{ DD.idx=+r.value; const o=$("ddval"); if(o) o.textContent=DD_VALS[DD.idx]; }); return; }
+  if(DD.scr==="end"){ const inr=DD.res.filter(x=>x.k==="in").length;
+    $("main").innerHTML=`<div class="card c-tools done-banner"><div class="big">🎚️</div><h2>${DD.score} points${DD.newBest?" · new best 🏆":""}</h2><p class="muted">${inr} of ${DD.res.length} doses in range · best round: ${R.b} · rounds played: ${R.n}</p>
+      <div class="actions" style="justify-content:center"><button class="btn" data-act="mgddstart">Another round</button><button class="btn ghost" data-act="go" data-v="games">Minigames</button></div></div>
+      <div class="section-label">The ten doses</div>${DD.res.map(x=>`<div class="card" style="padding:10px 14px"><div class="row space" style="gap:8px"><b>${esc(phAc(x.it.k).n)}</b><span>${x.k==="in"?"✅":x.p?"⚠️":"❌"}</span></div><p class="muted" style="margin:4px 0 0;font-size:14px;line-height:1.45">${esc(x.it.text.replace("___",x.it.lo===x.it.hi?String(x.it.lo):x.it.lo+"-"+x.it.hi))} · you set ${x.v}</p></div>`).join("")}`; return; }
+  $("main").innerHTML=`<div class="hero"><h2>🎚️ Dose dial</h2><p class="muted" style="margin:6px 0 0">Ten drugs a round. For each one, move the dial to the dose in the formulary and lock it in.</p></div>
+    <div class="card c-tools"><ul style="margin:0;padding-left:20px;line-height:1.6"><li><b>In range:</b> 100 points, plus up to 20 for a quick answer.</li><li><b>Up to twice too high or too low:</b> 40 points.</li><li><b>Further off:</b> nothing, and it tells you by how many times.</li></ul>
+      <p class="muted" style="font-size:13px;line-height:1.45;margin:10px 0 0">The doses are the ${ddPool().length} dose lines of the formulary that are given in mg/kg or micrograms/kg; the game asks for the first figure of each line and shows the whole line afterwards. A value counts as in range from 20% under the lowest figure to 25% over the highest.</p>
+      <div class="actions" style="margin-top:12px"><button class="btn" data-act="mgddstart" style="flex:1">Start a round</button></div></div>
+    <div class="card" style="padding:12px 14px"><div class="row space"><span class="muted">Best round</span><b>${R.b?R.b+" points":"-"}</b></div><div class="row space" style="margin-top:4px"><span class="muted">Rounds played</span><b>${R.n||0}</b></div></div>`; }
+
+// ===== Speed sort: 60 seconds, each clinic product to its shelf (or to its active ingredient) =====
+const SS={scr:"home",mode:"shelf",t0:0,pen:0,score:0,combo:0,top:0,n:0,ok:0,cur:null,opts:[],right:"",miss:[],last:"",timer:null,bag:[],hid:0,fx:""};
+function ssLeft(){ return Math.max(0,60-(Date.now()-SS.t0)/1000-SS.pen); }
+function ssStop(){ if(SS.timer){ clearInterval(SS.timer); SS.timer=null; } }
+function ssPool(){ return SS.mode==="a"?phTest().filter(x=>!phGives(x)):PHARM.filter(x=>PHARM_GROUPS.indexOf(x.g)>=0); }
+function ssNext(){ if(!SS.bag.length) SS.bag=shuffle(ssPool().map(x=>x.id)); const x=phById(SS.bag.pop()); SS.cur=x;
+  if(SS.mode==="a"){ SS.right=x.a; SS.opts=shuffle([x.a].concat(phOpts(x,"a").filter(o=>o!==x.a).slice(0,2))); }
+  else { SS.right=x.g; SS.opts=shuffle([x.g].concat(shuffle(PHARM_GROUPS.filter(g=>g!==x.g)).slice(0,2))); } }
+function ssStart(){ ssStop(); SS.score=0; SS.combo=0; SS.top=0; SS.n=0; SS.ok=0; SS.pen=0; SS.miss=[]; SS.last=""; SS.bag=[]; SS.fx=""; SS.scr="play"; SS.t0=Date.now(); ssNext(); try{ phLoad().then(()=>{ if(view==="sort"&&SS.scr==="play") render(); }).catch(()=>{}); }catch(e){} }
+function ssEnd(){ ssStop(); if(SS.scr!=="play") return; const R=mgRec(SS.mode==="a"?"sa":"ss"); SS.newBest=SS.score>(R.b||0); R.b=Math.max(R.b||0,SS.score); R.n=(R.n||0)+1; save(); SS.scr="end"; }
+function ssTick(){ if(SS.scr!=="play"){ ssStop(); return; } if(view!=="sort"){ ssStop(); SS.scr="home"; return; } const left=ssLeft(), b=$("ssbar"), t=$("sstime"); if(b) b.style.width=(100*left/60)+"%"; if(t) t.textContent=Math.ceil(left)+" s"; if(left<=0){ ssEnd(); render(); } }
+function ssPick(i){ if(SS.scr!=="play"||!SS.cur) return; if(ssLeft()<=0){ ssEnd(); return; } const o=SS.opts[i]; if(o===undefined) return; const ok=o===SS.right; SS.n++;
+  if(ok){ SS.ok++; SS.combo=Math.min(5,SS.combo+1); if(SS.combo>SS.top) SS.top=SS.combo; SS.score+=10*SS.combo; SS.last=""; SS.fx="ok"; }
+  else { SS.combo=0; SS.pen+=3; SS.miss.push({n:SS.cur.n,right:SS.right,got:o}); SS.last="✗ "+phShort(SS.cur)+" → "+SS.right; SS.fx="bad"; }
+  if(ssLeft()<=0) ssEnd(); else ssNext(); }
+document.addEventListener("visibilitychange",()=>{ if(SS.scr!=="play") return; if(document.visibilityState==="hidden") SS.hid=Date.now(); else if(SS.hid){ SS.t0+=Date.now()-SS.hid; SS.hid=0; } });
+function renderSort(){ topbar("Speed sort"); backTo("games"); $("topprog").innerHTML=""; const R=mgRec("ss"), RA=mgRec("sa");
+  if(SS.scr==="play"){ const x=SS.cur, left=ssLeft(), k=typeof phKey==="function"?phKey(x):"", src=k&&QIMG[k]?QIMG[k]:"";
+    $("main").innerHTML=`<div class="card c-tools ns-card${SS.fx?" ns-"+SS.fx:""}"><div class="ns-top"><span class="ns-clock" id="sstime">${Math.ceil(left)} s</span><span class="chip ${SS.combo>1?"mode-chip":"gray"}">combo ×${Math.max(1,SS.combo)}</span><span class="ns-score">${SS.score} pts</span></div>
+      <div class="ns-timer"><div id="ssbar" style="width:${100*left/60}%;background:var(--ok)"></div></div>
+      ${src?`<div style="text-align:center;margin-top:10px"><img src="${src}" alt="" style="max-width:100%;max-height:170px;border-radius:12px;object-fit:contain"></div>`:""}
+      <h3 style="margin:10px 0 4px;font-size:18px;line-height:1.35;text-align:center">${esc(x.n)}</h3><p class="muted" style="text-align:center;margin:0 0 8px;font-size:13.5px">${SS.mode==="a"?"Which active ingredient?":"Which shelf?"}</p>
+      ${SS.opts.map((o,i)=>`<button class="opt" data-act="mgsspick" data-i="${i}" style="text-align:center">${esc(o)}</button>`).join("")}
+      <p class="muted" style="min-height:20px;margin:6px 0 0;font-size:13.5px;text-align:center;color:var(--bad)">${esc(SS.last)}</p></div>`;
+    SS.fx=""; if(!SS.timer) SS.timer=setInterval(ssTick,200); return; }
+  if(SS.scr==="end"){ const RR=SS.mode==="a"?RA:R;
+    $("main").innerHTML=`<div class="card c-tools done-banner"><div class="big">🗂️</div><h2>${SS.score} points${SS.newBest?" · new best 🏆":""}</h2><p class="muted">${SS.ok} of ${SS.n} right · best combo ×${Math.max(1,SS.top)} · best round: ${RR.b} · rounds played: ${RR.n}</p>
+      <div class="actions" style="justify-content:center"><button class="btn" data-act="mgssstart" data-s="${SS.mode}">Again</button><button class="btn ghost" data-act="go" data-v="games">Minigames</button></div></div>
+      ${SS.miss.length?`<div class="section-label">The ones you missed (${SS.miss.length})</div>${SS.miss.map(m=>`<div class="card" style="padding:10px 14px"><b>${esc(m.n)}</b><p style="margin:4px 0 0;font-size:14px;line-height:1.45"><span style="color:var(--ok)">✓ ${esc(m.right)}</span><br><span class="muted">you chose ${esc(m.got)}</span></p></div>`).join("")}`:""}`; return; }
+  $("main").innerHTML=`<div class="hero"><h2>🗂️ Speed sort</h2><p class="muted" style="margin:6px 0 0">60 seconds. A clinic product comes up and you send it to the right place out of three. Answers in a row raise the combo up to ×5; a mistake resets it and costs 3 seconds.</p></div>
+    <div class="card c-tools"><div class="actions" style="flex-direction:column;align-items:stretch;gap:10px"><button class="btn" data-act="mgssstart" data-s="shelf">Start: which shelf (${PHARM.length} products)</button><button class="btn ghost" data-act="mgssstart" data-s="a">Start: which active ingredient</button></div></div>
+    <div class="card" style="padding:12px 14px"><div class="row space"><span class="muted">Best, shelves</span><b>${R.b?R.b+" points":"-"}</b></div><div class="row space" style="margin-top:4px"><span class="muted">Best, active ingredients</span><b>${RA.b?RA.b+" points":"-"}</b></div></div>`; }
+
+// ===== Ward keeper: one patient in the ward for four days, three checks a day; the days are real days =====
+const WK_DAYS=4, WK_PER=3, WK_CATS=["Hospital Care & Fluids","Clinical Skills","Wounds & Bandages","Laboratory"], WK_SLOT=["Morning","Afternoon","Night"];
+const WK_NAMES=["Milo","Luna","Simba","Nala","Oreo","Coco","Leo","Bella","Zizou","Mishmish","Loki","Kiwi","Shadow","Tigger","Cleo","Pepper","Biscuit","Sukkar"];
+const WK={scr:"home",q:null,sel:null,delta:0,L:null};
+function wkLists(){ if(WK.L) return WK.L; const L={q:[]}; QUIZ.forEach((q,i)=>{ if(!q.fig&&q.o&&q.o.length===4&&WK_CATS.indexOf(q.c)>=0) L.q.push(i); }); L.d=PH_DOSE.filter(a=>a.h&&phHas(a)).map(a=>a.k); L.p=phTest().map(x=>x.id); return WK.L=L; }
+function wkMake(W){ const L=wkLists(), rnd=a=>a[Math.floor(Math.random()*a.length)], used=W.used||(W.used=[]);
+  for(let t=0;t<80;t++){ const r=Math.random(); let q=null; if(r<0.6) q=gqQuiz("quiz",rnd(L.q)); else if(r<0.85){ const a=phAc(rnd(L.d)); q=a?gqDose(a,"d"):null; } else { const x=phById(rnd(L.p)); q=x?gqProd(x):null; }
+    if(gqOk(q)&&used.indexOf(q.key)<0) return q; }
+  return null; }
+function wkDay(W){ return Math.max(0,dayNum()-W.start); }
+function wkFinish(W){ if(W.done) return; W.done=1; W.out=W.cond>=70?"home":W.cond>=40?"recheck":"referred"; const R=mgRec("wr"); R.n=(R.n||0)+1; if(W.out==="home") R.b=(R.b||0)+1; }
+function wkSync(){ const W=mgS().wk; if(!W||W.done) return; const di=wkDay(W); let ch=false; if(!W.log) W.log={};
+  for(let d=0;d<Math.min(di,WK_DAYS);d++){ const L=W.log[d]||(W.log[d]=[]); while(L.length<WK_PER){ L.push(-1); W.cond=Math.max(0,W.cond-6); ch=true; } }
+  const all=range(WK_DAYS).every(d=>(W.log[d]||[]).length>=WK_PER);
+  if(W.cond<=0||all||di>=WK_DAYS){ wkFinish(W); ch=true; }
+  if(ch){ W.u=Date.now(); save(); } }
+function wkAdmit(){ const cat=Math.random()<0.7, kg=cat?+(3+Math.random()*3).toFixed(1):+(5+Math.random()*27).toFixed(1);
+  mgS().wk={name:WK_NAMES[Math.floor(Math.random()*WK_NAMES.length)],sp:cat?"cat":"dog",kg:kg,start:dayNum(),cond:50,log:{},used:[],done:0,out:"",u:Date.now()}; save(); WK.scr="home"; WK.q=null; }
+function wkAnswer(i){ const W=mgS().wk; if(!W||W.done||WK.scr!=="q"||!WK.q||WK.sel!==null) return; const di=wkDay(W); if(di>=WK_DAYS){ wkSync(); WK.scr="home"; return; }
+  const ok=i===WK.q.right; WK.sel=i; WK.delta=ok?8:-10; W.cond=Math.max(0,Math.min(100,W.cond+WK.delta)); (W.log[di]||(W.log[di]=[])).push(ok?1:0); (W.used||(W.used=[])).push(WK.q.key); W.u=Date.now(); gqRecord(WK.q,ok); save(); }
+function wkMood(c){ return c>=70?["Doing well","var(--ok)"]:c>=40?["Guarded","var(--warn)"]:["Critical","var(--bad)"]; }
+function wkHead(W){ const m=wkMood(W.cond); return `<div class="row" style="gap:12px;align-items:center;flex-wrap:nowrap"><div style="font-size:40px;line-height:1">${W.sp==="cat"?"🐱":"🐶"}</div><div style="flex:1;min-width:0"><b style="font-size:18px">${esc(W.name)}</b><div class="muted" style="font-size:13.5px">${W.sp==="cat"?"Cat":"Dog"}, ${W.kg} kg · ${W.done?"stay finished":"day "+Math.min(WK_DAYS,wkDay(W)+1)+" of "+WK_DAYS}</div></div></div>
+    <div class="row space" style="margin-top:10px;font-size:13.5px"><span class="muted">Condition</span><b style="color:${m[1]}">${m[0]} · ${W.cond}/100</b></div><div class="wk-bar"><div style="width:${W.cond}%;background:${m[1]}"></div></div>`; }
+function renderWard(){ topbar("Ward keeper"); backTo("games"); $("topprog").innerHTML=""; if(!(WK.scr==="q"&&WK.q)) wkSync();   // an open check is not closed under the reader: its answer and explanation are shown first
+  const W=mgS().wk, R=mgRec("wr");
+  if(WK.scr==="q"&&(!W||!WK.q||(W.done&&WK.sel===null))) WK.scr="home";
+  if(WK.scr==="q"){ const q=WK.q, done=WK.sel!==null, ok=done&&WK.sel===q.right, di=wkDay(W), n=(W.log[di]||[]).length;
+    $("main").innerHTML=`<div class="card c-tools">${wkHead(W)}
+      <div class="row" style="gap:6px;margin-top:12px"><span class="chip mode-chip">${esc(q.cat)}</span><span class="chip gray">${WK_SLOT[Math.min(WK_PER-1,done?n-1:n)]} check</span></div>
+      <h3 style="margin:12px 0 10px;font-size:17px;line-height:1.45">${esc(q.text)}</h3>${q.raw?figHtml(q.raw,done):""}${gqOpts(q,WK.sel,"mgwkans")}
+      ${done?`<div class="fb ${ok?"ok":"bad"}"><b>${ok?"✅ Right · condition +8":"❌ Not this one · condition −10"}</b>${ok?"":`<span style="display:block;margin-bottom:4px"><b style="display:inline">Correct answer:</b> ${esc(q.opts[q.right])}</span>`}${mgBr(q.e)}</div><div class="actions"><button class="btn" data-act="mgwknext">Back to the ward →</button>${q.raw?theoryBtn(q.src,q.raw):""}</div>`:""}</div>`; return; }
+  const rules=`<p class="muted" style="font-size:13px;line-height:1.45;margin:10px 0 0">Four real days, three checks a day, at any time of that day. A right answer adds 8 to the condition, a wrong one takes 10, a check you miss takes 6. At 70 or more the patient goes home well. The checks are questions on hospital care, clinical skills, wounds, laboratory, doses and clinic products; quiz questions count in your progress.</p>`;
+  let body;
+  if(!W){ body=`<div class="card c-tools"><p style="margin:0">The ward is empty.</p>${rules}<div class="actions" style="margin-top:12px"><button class="btn" data-act="mgwkadmit" style="flex:1">Admit a patient</button></div></div>`; }
+  else { const di=wkDay(W), days=range(WK_DAYS).map(d=>{ const L=W.log[d]||[]; return `<div class="row space" style="margin-top:6px;font-size:14px"><span class="${d===di&&!W.done?"":"muted"}">Day ${d+1}${d===di&&!W.done?" · today":""}</span><span style="letter-spacing:3px">${range(WK_PER).map(i=>L[i]===1?"✅":L[i]===0?"❌":L[i]===-1?"➖":"⚪").join("")}</span></div>`; }).join("");
+    if(W.done){ const o=W.out==="home"?["🏠","Went home doing well"]:W.out==="recheck"?["🩺","Went home, with a recheck in three days"]:["🚑","Referred to another hospital"];
+      body=`<div class="card c-tools">${wkHead(W)}<div class="done-banner" style="padding:14px 0 4px"><div class="big">${o[0]}</div><h2 style="margin:4px 0">${o[1]}</h2></div>${days}<div class="actions" style="margin-top:14px"><button class="btn" data-act="mgwkadmit" style="flex:1">Admit the next patient</button></div></div>`; }
+    else { const n=(W.log[di]||[]).length;
+      body=`<div class="card c-tools">${wkHead(W)}${days}<div class="actions" style="margin-top:14px">${n<WK_PER?`<button class="btn" data-act="mgwkcheck" style="flex:1">Do the ${WK_SLOT[n].toLowerCase()} check</button>`:`<p class="muted" style="margin:0;flex:1;text-align:center">All three checks done for today. ${di<WK_DAYS-1?"Come back tomorrow.":""}</p>`}</div>${rules}</div>`; } }
+  $("main").innerHTML=`<div class="hero"><h2>🏥 Ward keeper</h2><p class="muted" style="margin:6px 0 0">One patient stays in your ward for four days. Look in three times a day.</p></div>${body}
+    <div class="card" style="padding:12px 14px"><div class="row space"><span class="muted">Patients looked after</span><b>${R.n||0}</b></div><div class="row space" style="margin-top:4px"><span class="muted">Went home doing well</span><b>${R.b||0}</b></div></div>`; }
+
+// the cards of the Minigames screen and the actions of the four games
+function mgCards(){ const D=mdDays()[dayNum()], st=mdStreak(), dd=mgRec("dd"), ss=mgRec("ss"), W=mgS().wk, wn=W&&!W.done?(W.log[wkDay(W)]||[]).length:0;
+  return `<button class="mode c-tools" data-act="mgopen" data-s="mystery"><div class="ic">🧩</div><div class="t"><b>Drug of the day</b><span>${D&&D.f?(D.w?"Solved in "+D.g.length+" of 6":"Not solved today")+" · a new one tomorrow":"Guess the mystery active ingredient in six tries"}${st?" · "+st+" in a row":""}</span></div><div class="pct">${D&&D.f?(D.w?"✓":"✗"):D?"▶":"New"}</div></button>
+    <button class="mode c-tools" data-act="mgopen" data-s="dial"><div class="ic">🎚️</div><div class="t"><b>Dose dial</b><span>Ten drugs a round: set each dose on the dial${dd.b?" · best "+dd.b:""}</span></div><div class="pct">${DD.scr==="play"?"▶":dd.b||"New"}</div></button>
+    <button class="mode c-tools" data-act="mgopen" data-s="sort"><div class="ic">🗂️</div><div class="t"><b>Speed sort</b><span>60 seconds: each clinic product to its shelf${ss.b?" · best "+ss.b:""}</span></div><div class="pct">${ss.b||"New"}</div></button>
+    <button class="mode c-tools" data-act="mgopen" data-s="ward"><div class="ic">🏥</div><div class="t"><b>Ward keeper</b><span>${W&&!W.done?esc(W.name)+": condition "+W.cond+"/100 · "+(wn<WK_PER?(WK_PER-wn)+" check"+(WK_PER-wn>1?"s":"")+" left today":"all checks done today"):"One patient for four days, three checks a day"}</span></div><div class="pct">${W&&!W.done?(wn<WK_PER?"●":"✓"):"New"}</div></button>`; }
+function mgAct(a,d){ if(a.slice(0,2)!=="mg") return false;
+  switch(a){
+    case "mgopen": if(d.s==="mystery") mdOpen("day"); else if(d.s==="dial"){ if(DD.scr!=="play") DD.scr="home"; } else if(d.s==="sort"){ ssStop(); SS.scr="home"; } else if(d.s==="ward"){ wkSync(); WK.scr="home"; WK.q=null; }
+      if(["mystery","dial","sort","ward"].indexOf(d.s)>=0) go(d.s); return true;
+    case "mgmdguess": mdGuess(d.k); render(); return true;
+    case "mgmdfree": mdOpen("free"); window.scrollTo(0,0); render(); return true;
+    case "mgmdcard": if(phAc(d.k)){ fcAct("fcone",{s:d.k}); go("cards"); } return true;
+    case "mgddstart": ddStart(); window.scrollTo(0,0); render(); return true;
+    case "mgddstep": if(DD.scr==="play"&&!DD.ans){ DD.idx=Math.max(0,Math.min(DD_VALS.length-1,DD.idx+(+d.s||0))); const r=$("ddr"), o=$("ddval"); if(r) r.value=DD.idx; if(o) o.textContent=DD_VALS[DD.idx]; } return true;
+    case "mgddlock": ddLock(); render(); return true;
+    case "mgddnext": ddNext(); window.scrollTo(0,0); render(); return true;
+    case "mgssstart": SS.mode=d.s==="a"?"a":"shelf"; ssStart(); window.scrollTo(0,0); render(); return true;
+    case "mgsspick": ssPick(+d.i); render(); return true;
+    case "mgwkadmit": { const W=mgS().wk; if(!W||W.done) wkAdmit(); window.scrollTo(0,0); render(); return true; }
+    case "mgwkcheck": { wkSync(); const W=mgS().wk; if(W&&!W.done&&(W.log[wkDay(W)]||[]).length<WK_PER){ WK.q=wkMake(W); WK.sel=null; WK.scr=WK.q?"q":"home"; } window.scrollTo(0,0); render(); return true; }
+    case "mgwkans": wkAnswer(+d.i); render(); return true;
+    case "mgwknext": WK.scr="home"; WK.q=null; WK.sel=null; wkSync(); window.scrollTo(0,0); render(); return true; }
+  return true; }
+
 // ---------- keyboard shortcuts (computer) ----------
 document.addEventListener("keydown", e=>{
   if(e.ctrlKey||e.metaKey||e.altKey) return; const t=e.target; if(t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable)) return;
@@ -14828,7 +15047,7 @@ document.addEventListener("keydown", e=>{
   if(k==="enter"||k==="arrowright"){ const nx=[...main.querySelectorAll("button[data-act$='next']")].filter(b=>b.offsetParent!==null&&!b.disabled)[0]; if(nx){ e.preventDefault(); nx.click(); } }
 });
 // ---------- boot ----------
-(function(){ try{ const l=document.createElement("link"); l.rel="icon"; l.type="image/png"; l.href=FAVICON; document.head.appendChild(l); }catch(e){} const h=location.hash.replace("#",""); if(MODES[h]||h==="stats"||h==="review"||h==="theory"||h==="games"||h==="shift"||TOOL_VIEWS.indexOf(h)>=0) view=h; if(linkStores()){ try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){} } render(); cloudInit(); gsSoon(200); })();
+(function(){ try{ const l=document.createElement("link"); l.rel="icon"; l.type="image/png"; l.href=FAVICON; document.head.appendChild(l); }catch(e){} const h=location.hash.replace("#",""); if(MODES[h]||h==="stats"||h==="review"||h==="theory"||h==="games"||h==="shift"||h==="mystery"||h==="dial"||h==="sort"||h==="ward"||TOOL_VIEWS.indexOf(h)>=0) view=h; if(linkStores()){ try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){} } render(); cloudInit(); gsSoon(200); })();
 </script>
 <script>
 if("serviceWorker" in navigator){ window.addEventListener("load", ()=>{ navigator.serviceWorker.register("sw.js").then(reg=>{
