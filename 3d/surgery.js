@@ -6,10 +6,15 @@ function surgKit(T,G){const v=(x,y,z)=>new T.Vector3(x,y,z),L=c=>new T.Color(c).
  const sweep=(h,pts,rad,o={})=>{const c=new T.CatmullRomCurve3(pts,false,'centripetal'),P=h.geometry.attributes.position.array;let N=null;const q=v(0,0,0),B=v(0,0,0);for(let i=0;i<=h.n;i++){const u=i/h.n,p=c.getPoint(u),t=c.getTangent(u);if(o.out){N=p.clone().sub(o.out);N.addScaledVector(t,-N.dot(t)).normalize()}else{if(!N)N=Math.abs(t.z)<.8?v(0,0,1):v(1,0,0);N.addScaledVector(t,-N.dot(t)).normalize()}B.crossVectors(t,N);const r=rad(u);
   for(let j=0;j<=h.m;j++){const a=j/h.m*Math.PI*2,k=(i*(h.m+1)+j)*3;q.copy(p).addScaledVector(N,Math.sin(a)*r*(o.flat||1)).addScaledVector(B,Math.cos(a)*r);P[k]=q.x;P[k+1]=q.y;P[k+2]=q.z;if(o.col)h.geometry.attributes.color.array.set(o.col(u,a),k)}}
   h.geometry.attributes.position.needsUpdate=true;if(o.col)h.geometry.attributes.color.needsUpdate=true;if(!o.raw)h.geometry.computeVertexNormals();return c};
- return{v,L,M,tube,sweep}}
+ const steel=M('#c9d6da',{metalness:.55,roughness:.28});
+ const clamp=()=>{const g=new T.Group();for(const s of[-1,1]){const j=new T.Mesh(new T.BoxGeometry(1,.09,.1),steel);j.position.set(.1,0,s*.09);g.add(j);const k=new T.Mesh(new T.BoxGeometry(1.5,.09,.1),steel);k.position.set(1.28,0,s*.24);k.rotation.y=-s*.2;g.add(k);const o=new T.Mesh(new T.TorusGeometry(.2,.045,8,20),steel);o.rotation.x=Math.PI/2;o.position.set(2.15,0,s*.44);g.add(o)}G.add(g);return g};
+ const ring=()=>{const m=new T.Mesh(new T.TorusGeometry(.13,.045,10,24),M('#5b3fb0'));G.add(m);return m};
+ // put a clamp or a ligature on a curve, at u along it
+ const place=(m,c,u,s,flip)=>{const t=c.getTangent(u);m.position.copy(c.getPoint(u));if(m.isMesh)m.quaternion.setFromUnitVectors(v(0,0,1),t);else{const x=v(flip?-1:1,.15,.55).normalize();x.addScaledVector(t,-x.dot(t)).normalize();const z=new T.Vector3().crossVectors(x,t);m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,t,z))}m.scale.setScalar(Math.max(.001,s))};
+ return{v,L,M,tube,sweep,clamp,ring,place}}
 const SV={Ventral:[[1,0,0],[0,1,0],[0,0,1]],Surgeon:[[1,0,0],[0,.5,.866],[0,-.866,.5]],'Right side':[[0,1,0],[0,0,-1],[-1,0,0]],'Left side':[[0,-1,0],[0,0,-1],[1,0,0]]};
 const SURG={
-gdv:{n:'GDV: how the stomach twists',s:'GDV',views:{...SV,Surgeon:[[1,0,0],[0,0,1],[0,-1,0]]},dist:15,
+gdv:{n:'GDV: how the stomach twists',s:'GDV',tog:['See inside','Ribs and vessels'],views:{...SV,Surgeon:[[1,0,0],[0,0,1],[0,-1,0]]},dist:15,
  stages:[['Normal','Normal stomach','The fundus is on the left and the pylorus on the right. Food and gas can leave through the oesophagus or the duodenum.','The spleen follows the greater curvature on the left.'],
  ['Dilation','The stomach fills with gas','Gas, fluid or food builds up and cannot get out. The stomach swells and stretches the ligaments that hold it in place.','No twist yet, so this is simple dilation. A stomach tube usually solves it.'],
  ['90°','The pylorus starts to move','The pylorus leaves the right side and passes along the belly floor towards the left, pulling the duodenum with it.','Seen from behind the dog with its belly up, the turn is clockwise.'],
@@ -47,7 +52,7 @@ gdv:{n:'GDV: how the stomach twists',s:'GDV',views:{...SV,Surgeon:[[1,0,0],[0,0,
    tags.Fundus.copy(P[0]).lerp(P[1],.35);tags.Pylorus.copy(py);tags.Duodenum.copy(E[13]);tags.Cardia.copy(kd);tags.Spleen.copy(Q[5])};
   const vis=s=>{const m=stomach.material;m.transparent=s.inside;m.opacity=s.inside?.38:1;m.depthWrite=!s.inside;m.needsUpdate=true;gas.visible=s.inside;bones.visible=cava.visible=aorta.visible=s.around};
   return{update,tags,vis,read:p=>{const a=pose(p)[1];return[['Rotation',Math.round(a)+'°'],['Cardia',a<45?'Open':a<150?'Narrowing':'Closed'],['Pylorus is',a<50?'Right':a<130?'Ventral':a<195?'Left':'Left, dorsal']]}}}},
-spay:{n:'Spay (ovariohysterectomy)',s:'Spay',views:SV,dist:16.5,
+spay:{n:'Spay (ovariohysterectomy)',s:'Spay',tog:['Hide belly wall','Nearby organs'],views:SV,dist:16.5,
  stages:[['Anatomy','What you are looking for','Y-shaped uterus between the bladder (ventral) and the colon (dorsal). Each ovary sits just behind its kidney. The right one lies further cranial and is harder to bring out.','Midline incision: behind the umbilicus in the dog, further back in the cat.'],
  ['Find horn','Find the left horn and follow it to the ovary','Sweep the spay hook or a finger along the body wall, or look between bladder and colon for the uterine body. Follow the horn cranially until you hold the ovary.','Be sure it is a horn: bowel has wall movement and a mesentery full of vessels.'],
  ['Free ovary','Break down the suspensory ligament','In the dog, stretch or break the tight band that runs from the ovary to the last ribs, pulling caudally and medially, near the kidney. Keep the vessels in view.','Do not pull straight up: that tears the ovarian vessels. In cats the ligament is loose and rarely needs breaking.'],
@@ -85,4 +90,46 @@ spay:{n:'Spay (ovariohysterectomy)',s:'Spay',views:SV,dist:16.5,
    const cc=sweep(h.cv,[v(0,-4.5,-.7),v(0,-3.4,-.4),neck],u=>u>.55&&u<.85?.34:.27);tags['Uterine body'].copy(top);
    for(const[k,s]of[['ul',1],['ur',-1]])sweep(art[k],[v(s*.5,-4,-.6),v(s*.34,-3.2,-.3),v(s*.26,-2.75,neck.z),cutB>.02?v(s*.24,-2.7,neck.z):v(s*.3,-1.9,body.z)],()=>.05);
    place(C.b1,cc,.97,ss(4.2,4.35,p)*(1-ss(4.6,4.7,p)),0);place(C.b2,cb,.3,ss(4.3,4.45,p)*(1-cutB),0);place(R.b,cc,.93,ss(4.5,4.62,p));R.b.scale.multiplyScalar(2.15)};
-  return{update,tags,vis:s=>{around.visible=s.around;wm.visible=rim.visible=!s.inside},read:p=>{const l=p>=2.9,r=p>=3.95,u=p>=4.95;return[['Left ovary',l?'Cut free':p>=1.9?'Ligament free':'Attached'],['Right ovary',r?'Cut free':'Attached'],['Uterus',u?'Cut free':'Attached']]}}}}};
+  return{update,tags,vis:s=>{around.visible=s.around;wm.visible=rim.visible=!s.inside},read:p=>{const l=p>=2.9,r=p>=3.95,u=p>=4.95;return[['Left ovary',l?'Cut free':p>=1.9?'Ligament free':'Attached'],['Right ovary',r?'Cut free':'Attached'],['Uterus',u?'Cut free':'Attached']]}}}},
+neuter:{n:'Castration (dog, prescrotal)',s:'Castration',tog:['Hide skin','Tunic around the cord'],views:SV,dist:18,ctr:[0,-.7,.8],
+ stages:[['Anatomy','What is in the scrotum','Each testis hangs on its spermatic cord: the ductus deferens and the testicular artery and veins, wrapped in the vaginal tunic. The cord leaves the abdomen through the inguinal ring.','Before you start, feel that both testes are in the scrotum. If one is missing, this is a cryptorchid surgery and a different plan.'],
+ ['Push forward','Push one testis forward and cut over it','Push the testis cranially until it sits under the skin just in front of the scrotum, on the midline. Hold it there and cut skin and subcutaneous tissue over it.','In the dog, do not cut the scrotum itself: it bruises and swells. Stay on top of the testis: the penis lies just underneath.'],
+ ['Bring out','Bring the testis out','Cut the fascia over the testis and squeeze it out through the incision. Strip the fat and fascia back along the cord with a swab, and break the ligament that anchors the tail of the epididymis to the scrotum.','Pull caudally and outwards to lengthen the cord. Here the tunic stays closed: this is the closed technique.'],
+ ['Ligate','Clamp, ligate and cut the cord','Place the clamps across the cord, tie the ligature in the crushed groove of the clamp nearest the body, and cut between the clamps.','Closed, with one or two ligatures around everything, suits small dogs and thin cords. In large dogs open the tunic and ligate the vessels and the ductus separately: a ligature around a thick cord can slip.'],
+ ['Second testis','Second testis through the same cut','Push the other testis up to the same incision, cut the fascia over it, and repeat every step.','Before you let each stump go, hold it with forceps and look for bleeding. Once released it pulls back towards the inguinal ring and is hard to find again.'],
+ ['Close','Check and close','Close the subcutaneous tissue, then the skin, often with buried sutures so there is nothing to lick out.','Bruising and swelling of the scrotum are the most common problems. A scrotum that keeps growing means bleeding. In cats: one cut over each testis in the scrotum itself, the cord is tied on itself or ligated, and the skin is left open.']],
+ make(T,G){const{v,L,M,tube,sweep,clamp,ring,place}=surgKit(T,G),shell=new T.Group(),tunic=new T.Group();G.add(shell,tunic);
+  const zs=(x,y)=>.75-.07*x*x-(y<-2.5?.13*(y+2.5)**2:0),sheet=hole=>{const g=new T.BufferGeometry(),P=[],I=[],nu=44,nv=56;for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const x=mix(-4.2,4.2,i/nu),y=mix(5,-6,j/nv);P.push(x,y,zs(x,y))}
+   for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const x=mix(-4.2,4.2,(i+.5)/nu),y=mix(5,-6,(j+.5)/nv);if(hole&&(x/.42)**2+((y+.9)/.95)**2<1)continue;const a=j*(nu+1)+i,b=a+nu+1;I.push(a,b,a+1,b,b+1,a+1)}
+   g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();const m=new T.Mesh(g,M('#d8b89a',{transparent:true,opacity:.34,depthWrite:false}));m.renderOrder=2;shell.add(m);return m},skin=sheet(0),cut=sheet(1);
+  const loop=(c,r,rx)=>new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([...Array(32)].map((_,i)=>{const t=i/32*6.283,x=rx*Math.cos(t),y=-.9+.95*Math.sin(t);return v(x,y,zs(x,y)+.02)}),true),64,r,8,true),M(c)),rim=loop('#c9574d',.05,.42);G.add(rim);
+  const sut=new T.Group();G.add(sut);for(let i=0;i<7;i++){const m=new T.Mesh(new T.CylinderGeometry(.03,.03,.34,6),M('#3b2a6b'));m.rotation.z=Math.PI/2;m.position.set(0,-1.7+i*.27,zs(0,-1.7+i*.27)+.03);sut.add(m)}
+  const scr=new T.Mesh(new T.SphereGeometry(1,32,24),M('#cfa58c',{transparent:true,opacity:.42,depthWrite:false}));scr.position.set(0,-3.45,.9);scr.renderOrder=2;shell.add(scr);
+  const fix=(pts,r,c)=>{const m=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),40,r,14),M(c));G.add(m);return m};
+  fix([v(0,4.7,1.05),v(0,3,1.22),v(0,1.2,1.15),v(0,.15,.92)],.45,'#caa288');fix([v(0,.4,.72),v(0,-1.5,.42),v(0,-4,-.25),v(0,-5.7,-1.6)],.34,'#c98a86');
+  const side=s=>{const g=new T.Group(),te=new T.Mesh(new T.SphereGeometry(1,32,24),M('#ead9cf',{roughness:.35}));te.scale.set(.6,.95,.58);g.add(te);
+   g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([v(0,.98,-.1),v(s*.5,.55,-.35),v(s*.62,-.2,-.42),v(s*.45,-.8,-.3),v(s*.1,-1.05,-.05)]),30,.17,12),M('#d79c86')));
+   g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([v(s*.1,-1.05,-.05),v(-s*.3,-.5,-.5),v(-s*.25,.5,-.48),v(-s*.05,1,-.18)]),30,.05,8),M('#f3ead2')));
+   const sh=new T.Mesh(new T.SphereGeometry(1,28,20),M('#f4f0e8',{transparent:true,opacity:.3,depthWrite:false}));sh.scale.set(.78,1.18,.76);sh.renderOrder=1;g.add(sh);G.add(g);
+   const o={s,g,sh,ves:tube(40,8,M('#8f2f3a')),duc:tube(30,8,M('#f3ead2')),tun:tube(30,14,M('#f4f0e8',{transparent:true,opacity:.3,depthWrite:false})),dis:tube(8,12,M('#c98f8f')),lig:tube(10,8,M('#f3ead2')),c1:clamp(),c2:clamp(),r:ring()};o.tun.renderOrder=1;
+   const rg=new T.Mesh(new T.TorusGeometry(.3,.07,10,24),M('#a86f62'));rg.position.set(s*1.7,2.6,.1);rg.rotation.set(1.2,s*.5,0);G.add(rg);return o},SD={l:side(1),r:side(-1)};
+  const tags={'Left testis':v(0,0,0),'Right testis':v(0,0,0),Epididymis:v(0,0,0),'Spermatic cord':v(0,0,0),'Inguinal ring':v(1.7,2.6,.3),Prepuce:v(0,3.2,1.7),Scrotum:v(0,-4.6,1),Penis:v(0,-1.9,.5),Incision:v(0,-.9,.9)};
+  let shellOn=true,lastOpen=0;const state=p=>({l:{a:ss(.1,1,p),b:ss(1.1,2,p),c:ss(2.75,3,p),k:[ss(2.1,2.3,p),ss(2.25,2.42,p),ss(2.45,2.65,p),ss(2.55,2.7,p)]},r:{a:ss(3.04,3.28,p),b:ss(3.28,3.52,p),c:ss(3.88,4,p),k:[ss(3.56,3.64,p),ss(3.6,3.68,p),ss(3.7,3.8,p),ss(3.74,3.82,p)]}});
+  const update=p=>{const st=state(p),open=ss(.55,1,p)*(1-ss(4.2,4.8,p)),done=ss(4.2,4.6,p);
+   lastOpen=open;rim.visible=open>.03;rim.scale.x=Math.max(.05,open);cut.visible=open>.5&&shellOn;skin.visible=!(open>.5)&&shellOn;sut.visible=p>4.75;scr.scale.set(1.5-.35*st.l.c-.35*st.r.c,1.25-.2*st.r.c,.95-.25*st.r.c);
+   for(const k of['l','r']){const o=SD[k],s=o.s,a=st[k],Rg=v(s*1.7,2.6,.1);
+    const q=v(s*.6,-3.35,1).lerp(v(s*.1,-.95,1.2),a.a).lerp(v(s*.35,-.55,3.2),a.b).lerp(v(s*3.3,-2.4,1.45),a.c);
+    const m2=v(s*.9,-.9,.7).lerp(v(s*.5,.25,.82),a.a).lerp(v(s*.08,-.65,1.2),a.b),m1=Rg.clone().lerp(m2,.5).add(v(0,0,-.06));
+    const to=m2.clone().lerp(q.clone().add(v(-s*.4,1,.1)),a.c),dir=to.sub(q).normalize(),att=q.clone().addScaledVector(dir,.93),sc=1-done;
+    o.g.position.copy(q);o.g.quaternion.setFromUnitVectors(v(0,1,0),dir);o.g.scale.setScalar(Math.max(.001,sc));
+    const whole=new T.CatmullRomCurve3([Rg,m1,m2,att],false,'centripetal'),cp=whole.getPoint(.74),back=v(s*1.25,.9,.45);
+    const P=a.c>0?[Rg,m1.clone().lerp(Rg.clone().lerp(back,.5),a.c),cp.clone().lerp(back,a.c)]:[Rg,m1,m2,att];
+    const c=sweep(o.tun,P,()=>.19),n=40,ws=[],ds=[];for(let i=0;i<=12;i++){const u=i/12,pt=c.getPoint(u),w=.055*u;ws.push(pt.clone().add(v(Math.sin(i*2.1)*w,0,Math.cos(i*2.1)*w+.03)));ds.push(pt.clone().add(v(-s*.07,0,-.05)))}
+    sweep(o.ves,ws,u=>.075+.03*u);sweep(o.duc,ds,()=>.048);
+    o.dis.visible=a.c>0&&sc>.05;if(a.c>0)sweep(o.dis,[att,att.clone().addScaledVector(dir,.45),att.clone().addScaledVector(dir,.85)],()=>.17*sc);
+    const pole=q.clone().addScaledVector(dir,-1.02),an=v(s*.5,-4.25,.75),brk=ss(.5,.75,a.b);o.lig.visible=a.c<.05;sweep(o.lig,[pole,pole.clone().lerp(an,.5*(1-brk)+.08),pole.clone().lerp(an,1-brk*.82)],()=>.045);
+    place(o.c1,c,a.c>0?.9:.66,a.k[0]*(1-a.k[3]),s<0);if(a.c>0){o.c2.position.copy(att).addScaledVector(dir,.5);o.c2.scale.setScalar(Math.max(.001,sc))}else place(o.c2,c,.84,a.k[1],s<0);place(o.r,c,a.c>0?.93:.66,a.k[2]);o.r.scale.multiplyScalar(1.7);
+    tags[k==='l'?'Left testis':'Right testis'].copy(q).add(v(0,sc<.5?99:0,.5));if(k==='r'){tags.Epididymis.copy(q).add(v(-.75,sc<.5?99:-.2,0));tags['Spermatic cord'].copy(c.getPoint(.45))}}
+   tags.Incision.set(0,open>.03||p>4.75?-.9:99,.9)};
+  return{update,tags,vis:s=>{shellOn=!s.inside;scr.visible=shellOn;skin.visible=shellOn&&!(lastOpen>.5);cut.visible=shellOn&&lastOpen>.5;tunic.visible=s.around;for(const k in SD){SD[k].tun.visible=s.around;SD[k].sh.visible=s.around}},
+   read:p=>{const f=(a,b,c,d)=>p>=d?'Removed':p>=c?'Out, on its cord':p>=b?'Under the incision':'In the scrotum';return[['Left testis',f(0,.95,1.95,2.95)],['Right testis',f(0,3.25,3.5,3.97)],['Incision',p<.6?'Not made yet':p>4.75?'Closed':'Open']]}}}}};
