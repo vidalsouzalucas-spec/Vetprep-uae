@@ -2,9 +2,9 @@
 const $=i=>document.getElementById(i),T=window.THREE,esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const TABS={surg:'Surgery',echo:'Echo',abdo:'Abdominal ultrasound',xray:'X-ray'};
 const XV={rl:{s:'Right lateral',up:[1,0,0],how:'Right side on the table. Gas rises to the left side: the fundus.'},ll:{s:'Left lateral',up:[-1,0,0],how:'Left side on the table. Gas rises to the right side: the pylorus.'},vd:{s:'VD',up:[0,0,1],how:'On its back. The left side of the animal is on the right of the screen. Gas rises to the body of the stomach. Never force a patient in respiratory distress into this position.'}};
-const S={tab:'echo',view:{surg:'gdv',echo:0,abdo:0,xray:'rl'},cond:{echo:'normal',abdo:'normal',xray:'normal'},adj:[0,0,0],labels:true,cut:true,around:true,inside:false,vhs:false,chambers:false,play:false,f:0,p:0,hl:-1,quiz:null};
-try{const o=JSON.parse(localStorage.getItem('vet3d')||'{}');if(TABS[o.tab])S.tab=o.tab;if(SURG[o.v?.surg])S.view.surg=o.v.surg;if(ECHO_VIEWS[o.v?.echo])S.view.echo=+o.v.echo;if(ABDO_VIEWS[o.v?.abdo])S.view.abdo=+o.v.abdo}catch(e){}
-const save=()=>{try{localStorage.setItem('vet3d',JSON.stringify({tab:S.tab,v:S.view}))}catch(e){}};
+const S={tab:'echo',view:{surg:'gdv',echo:0,abdo:0,xray:'rl'},cond:{echo:'normal',abdo:'normal',xray:'normal'},adj:[0,0,0],labels:true,cut:true,around:true,inside:false,vhs:false,chambers:false,real:true,ri:0,moved:false,play:false,f:0,p:0,hl:-1,quiz:null};
+try{const o=JSON.parse(localStorage.getItem('vet3d')||'{}');if(TABS[o.tab])S.tab=o.tab;if(o.real===false)S.real=false;if(SURG[o.v?.surg])S.view.surg=o.v.surg;if(ECHO_VIEWS[o.v?.echo])S.view.echo=+o.v.echo;if(ABDO_VIEWS[o.v?.abdo])S.view.abdo=+o.v.abdo}catch(e){}
+const save=()=>{try{localStorage.setItem('vet3d',JSON.stringify({tab:S.tab,v:S.view,real:S.real}))}catch(e){}};
 const btns=(el,list,cur,fn)=>{el.innerHTML=list.map(([k,n])=>`<button data-k="${esc(k)}" aria-pressed="${String(k)===String(cur)}">${esc(n)}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(b)fn(b.dataset.k)}};
 const press=(el,cur)=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===String(cur)));
 
@@ -68,7 +68,7 @@ function clipAll(){const on=S.cut&&(S.tab==='echo'||S.tab==='abdo');for(const m 
 function paint3(){for(const m of[...HM,...DM]){const on=S.hlKeys?S.hlKeys.has(m.ud.k):S.hl>=0&&m.ud.ids.includes(S.hl);m.material.emissive.copy(Lc(on?'#f0664f':'#000000'));m.material.emissiveIntensity=on?.75:0}}
 
 // ---------- image pane
-let film=null,ray=null,plate,beamL;const filmC={};
+let film=null,ray=null,plate,beamL,ciText='';const filmC={};
 function fit(w,h){const b=$('im'),k=Math.min((b.clientWidth-16)/w,(b.clientHeight-16)/h);for(const c of[pic,ov]){c.style.width=w*k+'px';c.style.height=h*k+'px'}const d=Math.min(devicePixelRatio||1,2);ov.width=w*k*d;ov.height=h*k*d;return k*d}
 function drawOver(items,k){ox.clearRect(0,0,ov.width,ov.height);const fs=13*Math.min(devicePixelRatio||1,2);ox.font=`600 ${fs}px "Hanken Grotesk",system-ui,sans-serif`;ox.textBaseline='middle';const used=[];
  for(const it of items){const w=ox.measureText(it.n).width+fs*.8,h=fs*1.55;let x=cl(it.x*k-w/2,2,ov.width-w-2),y=cl(it.y*k-h/2,2,ov.height-h-2),go=0;for(let i=0;i<9;i++){const c=used.find(u=>x<u[0]+u[2]&&x+w>u[0]&&y<u[1]+h&&y+h>u[1]);if(!c)break;y=c[1]+h+1;if(y+h>ov.height){go=1;break}}if(go)continue;used.push([x,y,w]);ox.fillStyle=it.hot?'#f08a7c':'#082c3ad0';ox.beginPath();ox.rect(x,y,w,h);ox.fill();ox.fillStyle=it.hot?'#2b0d0a':'#f4f0e8';ox.fillText(it.n,x+fs*.4,y+h/2+1)}}
@@ -90,7 +90,7 @@ function probeCfg(){const e=S.tab==='echo',V=(e?ECHO_VIEWS:ABDO_VIEWS)[S.view[S.
  cfg={o,d,r,angle:e?1.52:1.25,R0:e?.35:1.5,depth:V.depth,wall:e?.75:0};if(!e){/* start on the skin for the tilted beam too */}if(ok)setFan(cfg)}
 
 // ---------- X-ray
-function shoot(){const v=S.view.xray,key=S.cond.xray+v;const o={...XRAY_STATES[S.cond.xray].o,up:XV[v].up};D=dog(o);buildDog(o);$('busy').hidden=false;const job=key;
+function shoot(){const v=S.view.xray,key=S.cond.xray+v;const o={...XRAY_STATES[S.cond.xray].o,up:XV[v].up};D=dog(o);buildDog(o);$('busy').hidden=!!realNow();const job=key;
  setTimeout(()=>{if(S.tab!=='xray'||job!==S.cond.xray+S.view.xray)return;film=filmC[key]||(filmC[key]=xray(D,v));$('busy').hidden=true;const k=3,w=film.W,h=film.H,t=document.createElement('canvas');t.width=w;t.height=h;const c=t.getContext('2d'),im=c.createImageData(w,h);for(let i=0;i<w*h;i++){const g=255*film.G[i];im.data[i*4]=g;im.data[i*4+1]=g;im.data[i*4+2]=g;im.data[i*4+3]=255}c.putImageData(im,0,0);
   pic.width=w*k;pic.height=h*k;px.imageSmoothingEnabled=true;px.imageSmoothingQuality='high';px.drawImage(t,0,0,w*k,h*k);
   // lead side marker, as on a real film
@@ -106,6 +106,12 @@ pic.onclick=ov.onclick=e=>{const b=ov.getBoundingClientRect(),x=(e.clientX-b.lef
  if(S.tab==='xray'){if(!film)return;const u=x*film.W,v=y*film.H,L=film.ray(u,v);if(!L.length)return;ray={u,v,L};if(S.quiz)return answer(L.map(q=>CN[q.k]));S.hlKeys=new Set(L.map(q=>q.k));if(ok){const q=S.view.xray,X=film.x0+u*XS,Y=film.ytop-(q==='vd'?v:u)*XS,Z=film.z0+v*XS;beamL.visible=true;beamL.scale.set(1,30,1);beamL.position.set(q==='vd'?X:0,Y,q==='vd'?0:Z);beamL.rotation.set(q==='vd'?Math.PI/2:0,0,q==='vd'?0:Math.PI/2)}overX();paint3();info();return}
  const o=scan.at(x*pic.width,y*pic.height,IW);if(o===-2)return;if(S.quiz)return answer([nameOf(o)]);S.hl=o===S.hl?-1:o;paint3();dirty=true;info()};
 
+// ---------- real pictures from the class notes
+const realList=()=>{const t=S.tab;if(t==='surg')return null;return REAL[t][t==='xray'?S.cond.xray+'|'+S.view.xray:S.view[t]+'|'+S.cond[t]]||null};
+const realNow=()=>{const L=realList();return L&&S.real&&!S.moved&&!S.quiz?L[S.ri%L.length]:null};
+function showReal(){const R=realNow(),L=realList();$('rl').hidden=!R;pic.hidden=ov.hidden=!!R;$('nx').hidden=!R||L.length<2;if(R){const u='real/'+R.f+'.jpg';if(!$('rl').src.endsWith(u))$('rl').src=u;$('rl').alt=R.c;$('busy').hidden=true}$('ci').textContent=R?'Real picture from your class notes':ciText;$('tog').querySelector('[data-k=real]')?.setAttribute('aria-pressed',!!R)}
+$('nx').onclick=()=>{S.ri++;showReal();info()};
+
 // ---------- surgery
 const surgC={};let SG=null;
 function useSurg(){const k=S.view.surg,d=SURG[k];if(ok){if(!surgC[k]){const g=new T.Group();G.surg.add(g);surgC[k]={g,...d.make(T,g)}}for(const q in surgC)surgC[q].g.visible=q===k;SG=surgC[k];SG.vis({inside:S.inside,around:S.around});SG.update(S.p)}
@@ -115,7 +121,7 @@ function tags3(){const on=S.tab==='surg'&&S.labels&&SG;$('tags').hidden=!on;if(!
 
 // ---------- quiz
 const ARE=/s$/,X_ASK=['Heart','Liver','Stomach','Bladder','Trachea','Left kidney','Right kidney','Spleen','Colon','Caudal vena cava','Spine','Pelvis','Aorta','Femur'];
-function startQ(){S.quiz={n:0,ok:0,ask:'',lock:0};S.hl=-1;S.hlKeys=null;ray=null;$('ask').hidden=false;$('tog').querySelector('[data-k=quiz]')?.setAttribute('aria-pressed',true);if(S.tab==='xray'){overX();nextQ()}else{S.play=false;pickView()}}
+function startQ(){S.quiz={n:0,ok:0,ask:'',lock:0};showReal();S.hl=-1;S.hlKeys=null;ray=null;$('ask').hidden=false;$('tog').querySelector('[data-k=quiz]')?.setAttribute('aria-pressed',true);if(S.tab==='xray'){overX();nextQ()}else{S.play=false;pickView()}}
 function endQ(){S.quiz=null;$('ask').hidden=true;refresh()}
 function pickView(){const L=S.tab==='echo'?ECHO_VIEWS:ABDO_VIEWS;let i;do i=Math.floor(Math.random()*L.length);while(i===S.view[S.tab]);S.view[S.tab]=i;S.adj=[0,0,0];if(S.tab==='echo')S.f=[0,.33,.54][Math.floor(Math.random()*3)];refresh(true);runNow();nextQ()}
 function nextQ(){const q=S.quiz;if(!q)return;let L;if(S.tab==='xray'){L=X_ASK.filter(n=>D.A.some(a=>a.n===n));if(!film.lat)L=L.filter(n=>!['Aorta','Trachea'].includes(n))}else{const C=scan.centres(IW);L=[...new Set(Object.keys(C).filter(o=>C[o].n>=22).map(nameOf))].filter(n=>!quiet.has(n)&&!/Lungs|Aortic/.test(n))}L=L.filter(n=>n!==q.ask);q.ask=L[Math.floor(Math.random()*L.length)];$('q').textContent='Tap the '+q.ask.replace(/^(?!LV)./,c=>c.toLowerCase());score()}
@@ -132,29 +138,30 @@ function info(){let h='';if(S.quiz){h='<h2>Find it</h2><p>Tap the structure on t
  else if(S.tab==='surg'){const d=SURG[S.view.surg],s=d.stages[Math.round(S.p)];h=`<h2>${esc(s[1])}</h2><p>${esc(s[2])}</p><p class="k">${esc(s[3])}</p>`}
  else if(S.tab==='xray'){const v=XV[S.view.xray],c=XRAY_STATES[S.cond.xray];h=`<h2>${esc(v.s)}: ${esc(/^[A-Z]{2}/.test(c.name)?c.name:c.name.toLowerCase())}</h2>`;if(ray)h+=`<p><b>The beam crosses here, from ${S.view.xray==='vd'?'belly to back':'left to right'}:</b> ${ray.L.map(q=>esc(CN[q.k])).join(', ')}.</p><p>All of these add up to one grey value. That is why you always need two views.</p>`;h+=`<p>${esc(c.text)}</p><p>${esc(v.how)}</p>`;if(!ray)h+='<p class="k">Tap any point of the X-ray to see everything the beam went through.</p>';if(S.vhs)h+=film&&film.lat?`<p class="k">Vertebral heart score of this model: ${D.vhs.toFixed(1)}. Most dogs are between 8.7 and 10.7, with breed differences; above 10.5 suggests an enlarged heart. Cats: up to about 8.</p>`:'<p class="k">Measure the vertebral heart score on the lateral view.</p>'}
  else{const e=S.tab==='echo',v=(e?ECHO_VIEWS:ABDO_VIEWS)[S.view[S.tab]],c=(e?HEART_STATES:ABDO_STATES)[S.cond[S.tab]];h=`<h2>${esc(v.n)}</h2>`;if(S.hl>=0)h+=`<p class="k"><b>${esc(nameOf(S.hl))}</b> is highlighted in both images.</p>`;h+=`<p><b>Probe:</b> ${esc(v.how)}</p><p><b>You should see:</b></p>${li(v.see)}<p><b>What it is for:</b> ${esc(v.use)}</p>`;if(v.normal)h+=`<p><b>Normal:</b> ${esc(v.normal)}</p>`;h+=`<p class="k"><b>${esc(c.name)}:</b> ${esc(c.text)}</p>`}
+ const R=realNow();if(R){const L=realList();h=h.replace('</h2>',`</h2><p class="k"><b>Real picture${L.length>1?` ${S.ri%L.length+1} of ${L.length}`:''}:</b> ${esc(R.c)} ${S.tab==='xray'?'Turn “Real picture” off':'Turn “Real picture” off, or move the probe,'} to go back to the simulated image you can tap.</p>`)}
  if(h!==infoKey){infoKey=h;$('info').innerHTML=h}reads()}
 let rk='';function reads(){let L=[];if(S.tab==='surg'&&SG)L=SG.read(S.p);else if(S.tab==='echo'&&Hnow){const n=Hnow.now,d=heart(S.cond.echo,0).now,s=heart(S.cond.echo,.33).now;L=[['LV diameter now',n.lv.toFixed(1)+' cm'],['Wall now',(n.w*10).toFixed(0)+' mm'],['Moment',heartText(S.f)[0]],['LA : Ao',d.laao.toFixed(1)],['Fractional shortening',Math.round((1-s.lv/d.lv)*100)+'%'],['Size shown',HEART_STATES[S.cond.echo].sc<1?'Cat':'Dog, 15 kg']]}
  const h=L.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('');if(h!==rk){rk=h;$('dl').innerHTML=h}}
 const SL=[['Slide',-3,3,.1,' cm'],['Fan (tilt)',-35,35,1,'°'],['Rotate',-90,90,2,'°']];
-function sliders(){const on=S.tab==='echo'||S.tab==='abdo';$('sl').innerHTML=on?SL.map(([n,a,b,s,u],i)=>`<label>${n}<input id="a${i}" type="range" min="${a}" max="${b}" step="${s}" value="${S.adj[i]}"><output id="o${i}">${S.adj[i]}${u}</output></label>`).join(''):'';if(on)SL.forEach((q,i)=>$('a'+i).oninput=e=>{S.adj[i]=+e.target.value;$('o'+i).textContent=S.adj[i]+q[4];S.hl=-1;paint3();probeCfg();dirty=true})}
+function sliders(){const on=S.tab==='echo'||S.tab==='abdo';$('sl').innerHTML=on?SL.map(([n,a,b,s,u],i)=>`<label>${n}<input id="a${i}" type="range" min="${a}" max="${b}" step="${s}" value="${S.adj[i]}"><output id="o${i}">${S.adj[i]}${u}</output></label>`).join(''):'';if(on)SL.forEach((q,i)=>$('a'+i).oninput=e=>{S.adj[i]=+e.target.value;$('o'+i).textContent=S.adj[i]+q[4];S.hl=-1;S.moved=true;showReal();paint3();probeCfg();dirty=true;info()})}
 let dirty=true;
 function refresh(cam0){const t=S.tab;save();press($('tabs'),t);const one=t==='surg';$('stage').className=one?'one':t==='xray'?'film':'';$('im').hidden=one;$('run').hidden=t==='abdo'||t==='xray';$('sl').hidden=!(t==='echo'||t==='abdo');
  const list=one?Object.keys(SURG).map(k=>[k,SURG[k].s]):t==='xray'?Object.keys(XV).map(k=>[k,XV[k].s]):(t==='echo'?ECHO_VIEWS:ABDO_VIEWS).map((v,i)=>[i,v.s]);
- btns($('views'),list,S.view[t],k=>{S.view[t]=isNaN(k)?k:+k;S.adj=[0,0,0];S.hl=-1;S.hlKeys=null;if(t==='surg'){S.p=0;S.play=false}if(S.quiz)endQ();refresh(true)});
- const tg=one?[['labels','Labels'],['inside',SURG[S.view.surg].tog[0]],['around',SURG[S.view.surg].tog[1]]]:t==='xray'?[['quiz','Find it'],['labels','Labels'],['around','Bones and lungs in 3D'],['vhs','Measure heart (VHS)']]:[['quiz','Find it'],['labels','Labels'],['cut','Cut the model at the slice'],...(t==='abdo'?[['around','Bones']]:[['chambers','Colour the chambers']]),['match','Turn model to match'],['reset','Reset probe']];
- btns($('tog'),tg,null,k=>{if(k==='quiz')return S.quiz?endQ():startQ();if(k==='match')return view3();if(k==='reset'){S.adj=[0,0,0];return refresh(true)}S[k]=!S[k];if(one&&SG)SG.vis({inside:S.inside,around:S.around});if(k==='cut')clipAll();if(k==='chambers')tintHeart();if(DM.length)visDog();$('tog').querySelector(`[data-k=${k}]`).setAttribute('aria-pressed',S[k]);if(t==='xray'){overX();info()}else dirty=true});
+ btns($('views'),list,S.view[t],k=>{S.view[t]=isNaN(k)?k:+k;S.adj=[0,0,0];S.hl=-1;S.hlKeys=null;S.moved=false;S.ri=0;if(t==='surg'){S.p=0;S.play=false}if(S.quiz)endQ();refresh(true)});
+ const rr=realList()?[['real','Real picture']]:[];const tg=one?[['labels','Labels'],['inside',SURG[S.view.surg].tog[0]],['around',SURG[S.view.surg].tog[1]]]:t==='xray'?[...rr,['quiz','Find it'],['labels','Labels'],['around','Bones and lungs in 3D'],['vhs','Measure heart (VHS)']]:[...rr,['quiz','Find it'],['labels','Labels'],['cut','Cut the model at the slice'],...(t==='abdo'?[['around','Bones']]:[['chambers','Colour the chambers']]),['match','Turn model to match'],['reset','Reset probe']];
+ btns($('tog'),tg,null,k=>{if(k==='quiz')return S.quiz?endQ():startQ();if(k==='match')return view3();if(k==='reset'){S.adj=[0,0,0];S.moved=false;return refresh(true)}if(k==='real'){S.real=!(S.real&&!S.moved);S.moved=false;save();showReal();info();if(S.tab==='xray')overX();else dirty=true;return}S[k]=!S[k];if(one&&SG)SG.vis({inside:S.inside,around:S.around});if(k==='cut')clipAll();if(k==='chambers')tintHeart();if(DM.length)visDog();$('tog').querySelector(`[data-k=${k}]`).setAttribute('aria-pressed',S[k]);if(t==='xray'){overX();info()}else dirty=true});
  for(const[k]of tg){const b=$('tog').querySelector(`[data-k=${k}]`);if(k==='match'||k==='reset')b.removeAttribute('aria-pressed');else b.setAttribute('aria-pressed',k==='quiz'?!!S.quiz:!!S[k])}
  if(one){const d=SURG[S.view.surg];$('sc').textContent='Stage';btns($('states'),d.stages.map((s,i)=>[i,s[0]]),Math.round(S.p),k=>{S.play=false;S.goal=+k});
   let c=$('cams');if(!c){c=document.createElement('div');c.id='cams';c.className='row wrap';$('sl').before(c)}c.hidden=false;btns(c,Object.keys(d.views).map(k=>[k,k]),'Ventral',k=>{goTo(d.views[k],d.ctr||[0,.25,0],d.dist);press(c,k)})}
- else{if($('cams'))$('cams').hidden=true;$('sc').textContent='Condition';const C=t==='echo'?HEART_STATES:t==='abdo'?ABDO_STATES:XRAY_STATES;btns($('states'),Object.keys(C).map(k=>[k,C[k].name]),S.cond[t],k=>{S.cond[t]=k;S.hl=-1;S.hlKeys=null;if(S.quiz)endQ();refresh()})}
- $('ci').textContent=t==='echo'?['Apex left, base right','Apex left, base right','Caudal left, cranial right','Caudal left, cranial right','Caudal left, cranial right','Right heart left, left heart right'][S.view.echo]+' · tap to name':t==='abdo'?(Math.abs(ABDO_VIEWS[S.view.abdo].r[1])>.5?'Cranial left, caudal right':'Transverse')+' · tap to name':t==='xray'?(S.view.xray==='vd'?'Dog’s left on the right':'Head on the left'):'';
+ else{if($('cams'))$('cams').hidden=true;$('sc').textContent='Condition';const C=t==='echo'?HEART_STATES:t==='abdo'?ABDO_STATES:XRAY_STATES;btns($('states'),Object.keys(C).map(k=>[k,C[k].name]),S.cond[t],k=>{S.cond[t]=k;S.hl=-1;S.hlKeys=null;S.ri=0;S.moved=false;if(S.quiz)endQ();refresh()})}
+ $('ci').textContent=ciText=t==='echo'?['Apex left, base right','Apex left, base right','Caudal left, cranial right','Caudal left, cranial right','Caudal left, cranial right','Right heart left, left heart right'][S.view.echo]+' · tap to name':t==='abdo'?(Math.abs(ABDO_VIEWS[S.view.abdo].r[1])>.5?'Cranial left, caudal right':'Transverse')+' · tap to name':t==='xray'?(S.view.xray==='vd'?'Dog’s left on the right':'Head on the left'):'';
  sliders();if(ok){G.surg.visible=one;G.echo.visible=t==='echo';G.dog.visible=t==='abdo'||t==='xray';fan.visible=probe.visible=t==='echo'||t==='abdo';if(plate){plate.visible=t==='xray';beamL.visible=false}}
  ray=null;if(t!=='xray')film=null;
  if(one){useSurg();$('t').value=S.p}else{scl=t==='echo'?HEART_STATES[S.cond.echo].sc:1;$('tags').innerHTML=''}
  if(t==='echo'){$('t').max=1;$('t').step=.005;buildHeart(S.cond.echo);probeCfg();setHeart()}
  if(t==='abdo'){const o={...ABDO_STATES[S.cond.abdo].o,scan:1};D=dog(o);sample=D.sample;buildDog(o);probeCfg()}
  if(t==='xray')shoot();
- paint3();if(cam0)view3(cam0==='now');playLabel();info();dirty=true}
+ paint3();if(cam0)view3(cam0==='now');playLabel();showReal();info();dirty=true}
 function view3(now){if(!ok)return;const t=S.tab;if(t==='surg'){const d=SURG[S.view.surg];goTo(d.views.Ventral,d.ctr||[0,.25,0],d.dist,now);return}if(t==='xray'){const v=S.view.xray;let b=v==='vd'?[[1,0,0],[0,1,0],[0,0,1]]:v==='rl'?[[0,-1,0],[0,0,-1],[1,0,0]]:[[0,1,0],[0,0,-1],[-1,0,0]];const u=b[1];b=b.map(q=>rotAbout(q,u,-.4));const r=b[0];goTo(b.map(q=>rotAbout(q,r,-.25)),[0,1,0],v==='vd'?112:88,now);return}
  const c=cfg;goTo(facing(c),add(c.o,c.d,c.depth*.42),t==='echo'?25:30,now)}
 function setHeart(){Hnow=heart(S.cond.echo,S.f);sample=Hnow.sample;if(ok&&HM.length)poseHeart(Hnow,S.f);$('t').value=S.f}
@@ -163,7 +170,7 @@ const playLabel=()=>$('play').textContent=S.play?'Pause':S.tab==='surg'&&S.p>=SU
 $('play').onclick=()=>{S.goal=null;if(S.tab==='surg'&&!S.play&&S.p>=+$('t').max)setP(0);S.play=!S.play;playLabel()};
 $('t').oninput=e=>{S.play=false;S.goal=null;if(S.tab==='echo'){S.f=Math.min(.999,+e.target.value);setHeart();dirty=true;info()}else setP(+e.target.value);playLabel()};
 function setP(p){S.p=cl(p,0,+$('t').max);if(SG)SG.update(S.p);$('t').value=S.p;press($('states'),Math.round(S.p));info()}
-btns($('tabs'),Object.entries(TABS),S.tab,k=>{if(S.quiz){S.quiz=null;$('ask').hidden=true}S.tab=k;S.play=k==='echo'&&!matchMedia('(prefers-reduced-motion:reduce)').matches;S.adj=[0,0,0];S.hl=-1;S.hlKeys=null;refresh('now')});
+btns($('tabs'),Object.entries(TABS),S.tab,k=>{S.moved=false;S.ri=0;if(S.quiz){S.quiz=null;$('ask').hidden=true}S.tab=k;S.play=k==='echo'&&!matchMedia('(prefers-reduced-motion:reduce)').matches;S.adj=[0,0,0];S.hl=-1;S.hlKeys=null;refresh('now')});
 new ResizeObserver(()=>{if(S.tab==='xray')overX();else if(S.tab!=='surg')dirty=true}).observe($('im'));
 
 let was=performance.now(),acc=0;

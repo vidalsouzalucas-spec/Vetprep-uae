@@ -1,5 +1,5 @@
-const CACHE="vet3d-cee035719d";
-const FILES=["./", "index.html", "core.js", "heart.js", "dog.js", "surgery.js", "app.js", "three.min.js", "font.woff2", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
+const CACHE="vet3d-8768032c62";
+const FILES=["./", "index.html", "core.js", "heart.js", "dog.js", "surgery.js", "real.js", "app.js", "three.min.js", "font.woff2", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "real/e_doppler.jpg", "real/e_mmode.jpg", "real/e_pe.jpg", "real/u_adrenal.jpg", "real/u_dh.jpg", "real/u_hr.jpg", "real/u_hydro.jpg", "real/u_hydro2.jpg", "real/u_kidney.jpg", "real/u_liver.jpg", "real/u_mirror.jpg", "real/u_pancreas.jpg", "real/u_stomach.jpg", "real/u_stone.jpg", "real/u_stone2.jpg", "real/x_fluid.jpg", "real/x_gdv.jpg", "real/x_gdv2.jpg", "real/x_heart.jpg", "real/x_heart2.jpg", "real/x_ll.jpg", "real/x_normal.jpg", "real/x_pleural.jpg", "real/x_ptx.jpg", "real/x_rl.jpg", "real/x_vd.jpg"];
 // VetPrep shares this site and clears other caches when it updates, so the page asks for a refill each time it opens.
 const fill=()=>caches.open(CACHE).then(async c=>{for(const f of FILES)if(!await c.match(f))await c.add(new Request(f,{cache:"reload"}))});
 self.addEventListener("install",e=>e.waitUntil(fill().then(()=>self.skipWaiting())));
