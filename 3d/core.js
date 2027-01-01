@@ -56,11 +56,13 @@ class Scan{
     // chest wall in front of the heart: skin, fat, then muscle with bright fascia lines
     if(wall&&hit.t===sur){const u=(R-c.R0)/wall;if(u<1){hit.t=mus;hit.m=u<.1?2.3:u<.36?.6:1+1.6*Math.exp(-(((u-.4)/.03)**2))+1.3*Math.exp(-(((u-.7)/.03)**2))+2*Math.exp(-(((u-.97)/.03)**2))}}
     O[n]=hit.o;Ti[n]=hit.t;M[n]=hit.m;A[n]=hsh(Math.floor((x+40)*k),Math.floor((y+40)*k),Math.floor((z+40)*k))}}
-  for(let l=0;l<nl;l++){let tr=1,sh=-1,kind=0,mir=-1;for(let i=0;i<ns;i++){const n=l*ns+i,t=Ti[n],T=TA[t],p=i?Ti[n-1]:t;let g=T[0]*M[n]*A[n]*Math.sqrt(Math.min(1.7,tr));
+  for(let l=0;l<nl;l++){let tr=1,sh=-1,kind=0,mir=-1,en=-99;for(let i=0;i<ns;i++){const n=l*ns+i,t=Ti[n],T=TA[t],p=i?Ti[n-1]:t;let g=T[0]*M[n]*A[n]*Math.sqrt(Math.min(1.7,tr));
     if(T[3]===5){const u=l>2?Ti[n-3*ns]:t,v=l<nl-3?Ti[n+3*ns]:t;g*=.2+.4*((u===t)+(v===t))}
     if(mir>=0){const j=2*mir-i;g=j>=0?B[l*ns+j]*.5*Math.exp(-(i-mir)*st*.1):.03*A[n]}
     else if(sh>=0){const e=(i-sh)*st;g=kind===1?(.3*Math.exp(-e*.55)*(.55+.45*Math.cos(e*11))+.07*Math.exp(-e*.15))*A[n]:.03*A[n]}
     else if(t!==p){const u=l>2?Ti[n-3*ns]:t,v=l<nl-3?Ti[n+3*ns]:t,f=(u===t)+(v===t);g+=Math.max(T[2],TA[p][2])*(.12+.44*f)*Math.min(1.1,tr);if(T[3]===1||T[3]===2){sh=i+2;kind=T[3]}else if(T[3]===4)mir=i+2}
+    // haze just under the near wall of anything filled with fluid
+    if(T[3]===3&&sh<0&&mir<0){if(TA[p][3]!==3)en=i;g+=.09*Math.exp(-(i-en)*st/.3)*A[n]*Math.min(1,tr)}
     tr*=Math.pow(T[1],st);B[n]=g}}
   // the beam is wider than it is deep: blur more across the lines than along them
   for(let l=0;l<nl;l++){const a=l?-ns:0,a2=l>1?-2*ns:a,b=l<nl-1?ns:0,b2=l<nl-2?2*ns:b;for(let i=0;i<ns;i++){const n=l*ns+i;M[n]=(3*B[n]+2*(B[n+a]+B[n+b])+B[n+a2]+B[n+b2])/9}}

@@ -5,6 +5,8 @@ const body=(x,y,z)=>{const P=prof(y),c=P[0],h=P[1],w=P[2],q=Math.sqrt((x/w)**2+(
 const dome=(x,z)=>7.2-.085*x*x-(z<2?.095:.045)*(z-2)*(z-2);
 const CN={body:'Body wall',fat:'Abdominal fat',spine:'Spine',ribs:'Ribs',pelvis:'Pelvis',sternum:'Sternum',med:'Mediastinum',femur:'Femur',humerus:'Humerus',scapula:'Scapula',heart:'Heart',lung:'Lungs',trachea:'Trachea',lungv:'Lung vessels',taorta:'Aorta',aorta:'Aorta',cvc:'Caudal vena cava',liver:'Liver',pv:'Portal vein branches',hv:'Hepatic veins',gb:'Gallbladder',stomach:'Stomach',pylorus:'Pylorus',duo:'Duodenum',pancreas:'Pancreas',spleen:'Spleen',lk:'Left kidney',rk:'Right kidney',la:'Left adrenal',ra:'Right adrenal',jej:'Jejunum',colon:'Colon',bladder:'Bladder',stone:'Bladder stone',fluid:'Free fluid',pleural:'Pleural fluid',air:'Free air in the chest',dia:'Diaphragm and lung'};
 const COL={body:'#d8b89a',spine:'#efe3c8',ribs:'#efe3c8',pelvis:'#efe3c8',sternum:'#efe3c8',femur:'#efe3c8',humerus:'#efe3c8',scapula:'#efe3c8',heart:'#c2504a',lung:'#e8b7b0',trachea:'#a8d4dc',lungv:'#9a4b5a',aorta:'#d8302a',cvc:'#3f78c9',liver:'#8e3b2c',gb:'#5f9a4a',stomach:'#ee8a7e',pylorus:'#ee8a7e',duo:'#e9a66f',pancreas:'#f0cf8a',spleen:'#8a2451',lk:'#b5563c',rk:'#b5563c',la:'#f2d64e',ra:'#f2d64e',jej:'#e8b08c',colon:'#b98a5e',bladder:'#f2d98a',stone:'#ffffff'};
+// real organs are never perfect ellipses: bend space a little (up to about 3 mm) before asking where the soft tissues are
+const warp=(x,y,z,o)=>{o[0]=x+.21*Math.sin(y*.61+z*.43+1)+.11*Math.sin(z*1.27-x*.9);o[1]=y+.21*Math.sin(z*.57+x*.49+2)+.11*Math.sin(x*1.19+y*.8);o[2]=z+.21*Math.sin(x*.53+y*.47)+.11*Math.sin(y*1.31-z*.7)};
 const LK=[3.2,-4,-3.3],RK=[-3.2,-1,-3.7];
 const layers=(d,w,inner)=>{const q=-d/w;return q<.13?'serosa':q<.34?'musc':q<.55?'subm':q<1?'mucosa':inner};
 function dog(o={}){
@@ -19,7 +21,7 @@ function dog(o={}){
   const b=Math.max(Math.hypot(x,Z)-(.57+.13*e*e),Math.abs(f)-s*.435),a=Math.max(Math.abs(Math.hypot(x,(Z+.9)*1.1)-.55)-.12,Math.abs(f)-s*.37);
   const hs=th?.95+.65*ss(5,13,y):.85,sl=th?.5*ss(4,10,y):-.08,p=Math.max(Math.abs(x)-.1,Math.abs(f-(th?.4:0)+sl*zz)-(th?.3:.66),-zz,zz-hs);
   const t=th?1:Math.max(Math.abs(x)-1.95,Math.abs(f-.5-Math.abs(x)*.22)-.3,Math.abs(Z-.15-Math.abs(x)*.12)-.09);return Math.min(b,p,a,t)};
- const rb=[];for(let i=0;i<13;i++)for(const s of[-1,1]){const y0=24-i*1.75,c=[],m=i<9?2.5:2.5-(i-8)*.22;for(let k=0;k<=12;k++){const a=.16+k/12*m,y=y0-3.5*Math.pow(Math.min(a,2.05)/2.05,.85)+(a>2.05?(a-2.05)*1.7:0),[c0,h,w]=prof(y);c.push([s*(w-.85)*Math.sin(a),y,Math.max(-6.3,c0-(h-.85)*Math.cos(a)),a>2.1?.2:.3])}rb.push(c)}
+ const rb=[];for(let i=0;i<13;i++)for(const s of[-1,1]){const y0=24-i*1.75,c=[],m=i<9?2.5:2.5-(i-8)*.22;for(let k=0;k<=12;k++){const a=.16+k/12*m,y=y0-3.7*Math.sin(Math.min(a,2.5)/2.5*1.744),[c0,h,w]=prof(y);c.push([s*(w-.85)*Math.sin(a),y,Math.max(-6.3,c0-(h-.85)*Math.cos(a)),a>2.1?.2:.3])}rb.push(c)}
  const stn=(x,y,z)=>{if(y>24||y<6.5)return 1;const[c,h]=prof(y),f=((y-6.5)/2.1)%1-.5;return Math.max(Math.abs(x)-.38,Math.abs(f*2.1)-.85,Math.abs(z-(c+h-.95))-.3)};
  const pel=[];for(const s of[-1,1])pel.push(curve([[s*2.3,-14.6,-5.6,.45],[s*2.3,-17,-5,.4],[s*2.9,-19.5,-3.6,.6],[s*2.5,-22,-2.9,.4],[s*2.3,-24,-3.2,.45]],14),curve([[s*2.9,-19.5,-3.6,.5],[s*1.5,-20.3,-1.6,.35],[0,-21,-1.2,.35]],8),curve([[s*1.3,-22,-1.7,.3],[s*2.4,-23.3,-2.8,.3]],4));
  const Z=(f,c)=>({f,b:boxOf(c)}),q1=Z(segs(rb),rb),q2=Z(segs(pel),pel);
@@ -55,7 +57,7 @@ function dog(o={}){
  const PV=segs(pvs),HV=segs(hvs);
  const liv=(x,y,z)=>{const c=1.1+(x<0?.5:.22)*x+.05*x*x+(z<-1&&x>-1.5?(-1-z)*.35:0)-(z>3?(z-3)*.25:0);return Math.max(inset(x,y,z,1.25+fl*.5),ld(x,y,z)+.12+fl*.85,c-y,-5-z,SF(x,y,z)*-1+.12)};
  const kid=(c,k,hy)=>{const r=[1.55,2.85,1.5],e=ell(c,r),s=-k,hil=ell([c[0]+s*1.75,c[1],c[2]+.2],[.75,1,.8]);const f=(x,y,z)=>Math.max(e(x,y,z),-hil(x,y,z));
-  const t=(d,x,y,z)=>{const p=(x-c[0]-s*.28)/r[0],q=(y-c[1])/r[1],w=(z-c[2])/r[2],u=Math.sqrt(p*p+q*q+w*w),a=Math.atan2(q*1.5,Math.hypot(p,w)*Math.sign(p*s||1)),sep=Math.abs(((a*1.3+10)%1)-.5)>.465;if(hy){if(u<.62)return'fluid';if(u<.72)return'medulla';return'cortex'}if(u<.24)return'sinus';if(u<.64)return sep&&u>.34?'sinus2':'medulla';return'cortex'};return{f,t,b:[c[0]-1.7,c[1]-3,c[2]-1.7,c[0]+1.7,c[1]+3,c[2]+1.7]}};
+  const t=(d,x,y,z)=>{const p=(x-c[0]-s*.28)/r[0],q=(y-c[1])/r[1],w=(z-c[2])/r[2],u=Math.sqrt(p*p+q*q+w*w),a=Math.atan2(q*1.5,Math.hypot(p,w)*Math.sign(p*s||1)),ph=((a*1.3+10)%1)-.5;if(hy){if(u<.62)return'fluid';if(u<.72)return'medulla';return'cortex'}if(u<.25+.05*Math.sin(a*5+c[0]))return'sinus';if(Math.abs(ph)<.37&&u>.3+.5*ph*ph&&u<.67-.95*ph*ph)return'medulla';if(Math.abs(ph)>.455&&u<.5)return'sinus';return'cortex'};return{f,t,b:[c[0]-1.7,c[1]-3,c[2]-1.7,c[0]+1.7,c[1]+3,c[2]+1.7]}};
  const k1=kid(LK,1,o.hydro),k2=kid(RK,-1);put('lk',k1.f,k1.b,k1.t,1.07);put('rk',k2.f,k2.b,k2.t,1.07);
  const inL=f=>(x,y,z)=>Math.max(f(x,y,z),liv(x,y,z));
  put('gb',gbf,[-3.2,1.2,1.6,-.4,5.9,5.5],d=>d>-.08?'pvwall':'fluid',1);
@@ -76,16 +78,17 @@ function dog(o={}){
  const per=(x,y,z)=>Math.max(inset(x,y,z,1.05),y-dome(x,z),-5.3-z,-18.5+.1*x*x+.08*(z-1)*(z-1)-y);
  const sr=ell([5,-3.6,-2.6],[1.3,2.3,1.5]),hrb=ell([-5,-2.2,-2.8],[1,2,1.5]);
  if(fl)put('fluid',(x,y,z)=>Math.max(per(x,y,z),Math.min(Math.max(-(inset(x,y,z,2.05+.35*Math.sin(x*.9+y*.8)))*1,-1.5-z),dome(x,z)-y-1.15,sr(x,y,z),hrb(x,y,z))),[-8.5,-19.6,-4.5,8.5,7.5,9.5],'fluid',1);
- put('fat',per,[-8.5,-19.6,-5.5,8.5,7.5,9.5],'fat',fl?.98:(x,y,z)=>.62+.12*vn(x*.9,y*.9,z*.9));
+ put('fat',per,[-8.5,-19.6,-5.5,8.5,7.5,9.5],'fat',fl?1:(x,y,z)=>.84+.05*vn(x*.9,y*.9,z*.9));
  const byK=Object.fromEntries(A.map((a,i)=>[a.k,i]));A.forEach((a,i)=>{a.i=i;a.n=CN[a.k];a.b=grow(a.b,.05)});
  const U=A.filter(a=>a.us!==0);
- const find=(L,x,y,z)=>{for(let i=0;i<L.length;i++){const a=L[i],b=a.b;if(x<b[0]||y<b[1]||z<b[2]||x>b[3]||y>b[4]||z>b[5])continue;const d=a.f(x,y,z);if(d<0){a.d=d;return a}}return null};
+ A.forEach(a=>a.rigid=a.t==='bone');const W=[0,0,0];
+ const find=(L,x,y,z)=>{let w=0;for(let i=0;i<L.length;i++){const a=L[i],b=a.b;let X=x,Y=y,Z=z;if(!a.rigid){if(!w){warp(x,y,z,W);w=1}X=W[0];Y=W[1];Z=W[2]}if(X<b[0]||Y<b[1]||Z<b[2]||X>b[3]||Y>b[4]||Z>b[5])continue;const d=a.f(X,Y,Z);if(d<0){a.d=d;return a}}return null};
  TI.sinus2=TI.sinus;
  const sample=(x,y,z,h)=>{const a=find(U,x,y,z);
   // body wall: bright skin, darker fat with streaks, muscle layers split by bright fascia, bright peritoneal line
-  if(!a){const u=-body(x,y,z);if(u<0){h.t=tid.surround;h.m=.15;return}h.t=tid.muscle;h.m=u<.09?1.7:u<.36?.55+.4*vn(x*.7,y*.7,u*9):u>1.2?1:(.7+.35*vn(x*.5,y*.5,u*16))*(1+.9*Math.exp(-(((u-.4)/.025)**2))+.6*Math.exp(-(((u-.7)/.022)**2))+1.3*Math.exp(-(((u-1)/.03)**2)));return}
-  h.o=a.i;const t=typeof a.t==='string'?a.t:a.t(a.d,x,y,z);h.t=t==='sinus2'?tid.cortex:tid[t];
-  if(a.k==='fat')h.m=.62+.42*vn(x*2.1+3,y*2.1,z*5.5);else if(t==='liver')h.m=.86+.15*vn(x*2.3,y*2.3,z*2.3);else if(t==='spleen'||t==='cortex')h.m=.92+.08*vn(x*3,y*3,z*3)};
+  if(!a){const u=-body(x,y,z);if(u<0){h.t=tid.surround;h.m=.15;return}h.t=tid.muscle;h.m=u<.09?1.7:u<.36?.55+.4*vn(x*.7,y*.7,u*9):u>1.12?-1:(.7+.35*vn(x*.5,y*.5,u*16))*(1+.9*Math.exp(-(((u-.4)/.025)**2))+.6*Math.exp(-(((u-.7)/.022)**2))+1.3*Math.exp(-(((u-1)/.03)**2)));if(h.m<0){h.t=tid.fat;h.m=.62+.42*vn(x*2.1+3,y*2.1,z*5.5)}return}
+  h.o=a.i;if(!a.rigid){x=W[0];y=W[1];z=W[2]}const t=typeof a.t==='string'?a.t:a.t(a.d,x,y,z);h.t=tid[t];
+  if(a.k==='fat')h.m=.62+.42*vn(x*2.1+3,y*2.1,z*5.5);else if(t==='liver'){const q=vn(x*1.45+11,y*1.45,z*1.45);if(q>1.74)h.t=tid.blood;else if(q>1.63&&vn(x*.35,y*.35+5,z*.35)>1)h.t=tid.pvwall;else h.m=.86+.15*vn(x*2.3,y*2.3,z*2.3)}else if(t==='spleen'||t==='cortex')h.m=.92+.08*vn(x*3,y*3,z*3)};
  return{A,byK,sample,find:(x,y,z)=>find(A,x,y,z),heart:{c:hc,r:hr,m:hm},vhs:2*(hr[0]+hr[1])/1.75,o}}
 const skin=(t,d)=>{let s=0;while(s<30&&body(t[0]-d[0]*s,t[1]-d[1]*s,t[2]-d[2]*s)<0)s+=.05;return add(t,d,-s)};
 const ABDO_STATES={
@@ -110,17 +113,20 @@ const ABDO_VIEWS=[
 const XS=.15;
 function xray(D,view){const nx=Math.round(18.4/XS),ny=Math.round(52/XS),nz_=Math.round(19.7/XS),x0=-9.2,y0=-25,z0=-10,lat=view!=='vd',V=new Float32Array(nx*ny*nz_);
  for(let j=0;j<ny;j++){const y=y0+j*XS,[c,h,w]=prof(y),m=Math.min(w,h);for(let k=0;k<nz_;k++){const z=z0+k*XS,q=((z-c)/h)**2;for(let i=0;i<nx;i++){const x=x0+i*XS,d=(Math.sqrt((x/w)**2+q)-1)*m;if(d<XS)V[i+nx*(j+ny*k)]=(d<-.45?1:d<-.12?.9:1.02)*cl(.5-d/XS)}}}
- for(let a=D.A.length-1;a>=0;a--){const O=D.A[a];if(O.nox)continue;const b=O.b,i0=Math.max(0,Math.floor((b[0]-x0)/XS)-1),i1=Math.min(nx-1,Math.ceil((b[3]-x0)/XS)+1),j0=Math.max(0,Math.floor((b[1]-y0)/XS)-1),j1=Math.min(ny-1,Math.ceil((b[4]-y0)/XS)+1),k0=Math.max(0,Math.floor((b[2]-z0)/XS)-1),k1=Math.min(nz_-1,Math.ceil((b[5]-z0)/XS)+1);
+ // the warp, from small tables so that it costs almost nothing per voxel
+ const tb=(n,m,f)=>{const t=new Float32Array(n*m);for(let q=0;q<m;q++)for(let p=0;p<n;p++)t[p+n*q]=f(p,q);return t},X_=i=>x0+i*XS,Y_=j=>y0+j*XS,Z_=k=>z0+k*XS;
+ const yz0=tb(ny,nz_,(j,k)=>.21*Math.sin(Y_(j)*.61+Z_(k)*.43+1)),yz2=tb(ny,nz_,(j,k)=>.11*Math.sin(Y_(j)*1.31-Z_(k)*.7)),zx0=tb(nz_,nx,(k,i)=>.11*Math.sin(Z_(k)*1.27-X_(i)*.9)),zx1=tb(nz_,nx,(k,i)=>.21*Math.sin(Z_(k)*.57+X_(i)*.49+2)),xy1=tb(nx,ny,(i,j)=>.11*Math.sin(X_(i)*1.19+Y_(j)*.8)),xy2=tb(nx,ny,(i,j)=>.21*Math.sin(X_(i)*.53+Y_(j)*.47));
+ for(let a=D.A.length-1;a>=0;a--){const O=D.A[a];if(O.nox)continue;const b=O.rigid?O.b:grow(O.b,.36),i0=Math.max(0,Math.floor((b[0]-x0)/XS)-1),i1=Math.min(nx-1,Math.ceil((b[3]-x0)/XS)+1),j0=Math.max(0,Math.floor((b[1]-y0)/XS)-1),j1=Math.min(ny-1,Math.ceil((b[4]-y0)/XS)+1),k0=Math.max(0,Math.floor((b[2]-z0)/XS)-1),k1=Math.min(nz_-1,Math.ceil((b[5]-z0)/XS)+1);
   // skip blocks of 7 voxels that are clearly outside
-  const S=7,far=S*XS*.87*1.35+XS;for(let kk=k0;kk<=k1;kk+=S)for(let jj=j0;jj<=j1;jj+=S)for(let ii=i0;ii<=i1;ii+=S){if(O.f(x0+(ii+3)*XS,y0+(jj+3)*XS,z0+(kk+3)*XS)>far)continue;
-  for(let k=kk;k<=Math.min(k1,kk+S-1);k++)for(let j=jj;j<=Math.min(j1,jj+S-1);j++)for(let i=ii;i<=Math.min(i1,ii+S-1);i++){const n=i+nx*(j+ny*k);if(!V[n]&&O.k!=='ribs')continue;const x=x0+i*XS,y=y0+j*XS,z=z0+k*XS,d=O.f(x,y,z);if(d>XS)continue;let t=typeof O.den==='number'?O.den:O.den(x,y,z);if(O.gas&&O.gas(x,y,z,d))t=.02;const o=cl(.5-d/XS);V[n]+=(t-V[n])*o}}}
+  const S=7,far=S*XS*.87*1.35+XS+(O.rigid?0:.36),Q=[0,0,0];for(let kk=k0;kk<=k1;kk+=S)for(let jj=j0;jj<=j1;jj+=S)for(let ii=i0;ii<=i1;ii+=S){if(O.f(x0+(ii+3)*XS,y0+(jj+3)*XS,z0+(kk+3)*XS)>far)continue;
+  for(let k=kk;k<=Math.min(k1,kk+S-1);k++)for(let j=jj;j<=Math.min(j1,jj+S-1);j++)for(let i=ii;i<=Math.min(i1,ii+S-1);i++){const n=i+nx*(j+ny*k);if(!V[n]&&O.k!=='ribs')continue;let x=x0+i*XS,y=y0+j*XS,z=z0+k*XS;if(!O.rigid){x+=yz0[j+ny*k]+zx0[k+nz_*i];y+=zx1[k+nz_*i]+xy1[i+nx*j];z+=xy2[i+nx*j]+yz2[j+ny*k]}const d=O.f(x,y,z);if(d>XS)continue;let t=typeof O.den==='number'?O.den:O.den(x,y,z);if(O.gas&&O.gas(x,y,z,d))t=.02;const o=cl(.5-d/XS);V[n]+=(t-V[n])*o}}}
  const H=lat?nz_:ny,W=lat?ny:nx,I=new Float32Array(W*H);
  if(lat)for(let k=0;k<nz_;k++)for(let j=0;j<ny;j++){let s=0;for(let i=0;i<nx;i++)s+=V[i+nx*(j+ny*k)];I[k*W+(ny-1-j)]=s*XS}
  else for(let k=0;k<nz_;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)I[(ny-1-j)*W+i]+=V[i+nx*(j+ny*k)]*XS;
  // a little blur from the focal spot, then a film-like response: compress the range and lift local detail
  const tmp=new Float32Array(W*H);
  const B=Float32Array.from(I),rad=Math.round(1.5/XS);for(let p=0;p<2;p++){for(let y=0;y<H;y++){let a=0,m=0;for(let x=-rad;x<W+rad;x++){if(x+rad<W){a+=B[y*W+x+rad];m++}if(x-rad-1>=0){a-=B[y*W+x-rad-1];m--}if(x>=0&&x<W)tmp[y*W+x]=a/m}}for(let x=0;x<W;x++){let a=0,m=0;for(let y=-rad;y<H+rad;y++){if(y+rad<H){a+=tmp[(y+rad)*W+x];m++}if(y-rad-1>=0){a-=tmp[(y-rad-1)*W+x];m--}if(y>=0&&y<H)B[y*W+x]=a/m}}}
- const G=new Float32Array(W*H);for(let n=0;n<G.length;n++){const t=I[n];if(t<.25){G[n]=.015;continue}const v=cl((t*.6+B[n]*.4)/(lat?22:26)),c=.03+.95*(v*v*(3-2*v)*.5+v*.5)+(t-B[n])*.1;G[n]=cl(c)}
+ const G=new Float32Array(W*H);for(let n=0;n<G.length;n++){const t=I[n];if(t<.25){G[n]=.015;continue}const v=cl((t*.55+B[n]*.45)/(lat?23:27)),c=.03+.95*(v*v*(3-2*v)*.5+v*.5)+(t-B[n])*.13;G[n]=cl(c)}
  return{W,H,G,lat,x0,z0,ytop:y0+(ny-1)*XS,toPix:p=>lat?[(y0+(ny-1)*XS-p[1])/XS,(p[2]-z0)/XS]:[(p[0]-x0)/XS,(y0+(ny-1)*XS-p[1])/XS],
   ray:(u,v)=>{const L=[],add1=(x,y,z)=>{const a=D.find(x,y,z),k=a?a.k:body(x,y,z)<0?'body':0;if(!k)return;const e=L.find(q=>q.k===k);e?e.t+=XS:L.push({k,t:XS})};if(lat){const y=y0+(ny-1-u)*XS,z=z0+v*XS;for(let i=nx-1;i>=0;i--)add1(x0+i*XS,y,z)}else{const x=x0+u*XS,y=y0+(ny-1-v)*XS;for(let k=nz_-1;k>=0;k--)add1(x,y,z0+k*XS)}return L}}}
 const XRAY_STATES={

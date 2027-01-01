@@ -27,13 +27,15 @@ function heart(st,f){const H=HEART_STATES[st],{s,m,a}=beat(f),r=H.r*(1-H.fs*s),l
  const mv={c:mc,hr:mr,tr:mix(.04,mr*.74,m),dp:mix(.8+bulge*2.1,1.3,m),t:tk,ex:.66},tv={c:tc,hr:.85,tr:mix(.04,.62,m),dp:mix(.35,.95,m),t:.06,ex:.75};
  const MV=leaf(mv.c,mv.hr,mv.tr,mv.dp,mv.t,mv.ex),TV=leaf(tv.c,tv.hr,tv.tr,tv.dp,tv.t,tv.ex);
  const avy=yA+.75,AV=(x,y,z)=>{const h=Math.abs(y-avy);if(a>.5||h>.38)return 1;const X=x+.43,Z=z-.68,q=Math.hypot(X,Z);if(q>1.05)return 1;let b=9;for(const g of[1.57,3.67,5.76]){const c=Math.cos(g),s=Math.sin(g);if(X*c+Z*s>-.05)b=Math.min(b,Math.abs(X*s-Z*c))}return b-.055};
+ // chordae: thin cords from each papillary muscle to the edge of the mitral leaflets
+ const chd=segs([-1,1].map(q=>[[px2,py+pr[1]*.9,q*pz,.04],[mv.c[0]+mv.tr*.25,yA-mv.dp,mv.c[1]+q*mv.tr/mv.ex*.9,.035]]));
  const lvw=(x,y,z)=>Math.max(lvo(x,y,z),y-yA-.3),out=(x,y,z)=>Math.min(lvw(x,y,z),Math.max(rvo(x,y,z),y-yA-.4),lao(x,y,z),laa(x,y,z)-.13,rao(x,y,z),ao(x,y,z)-.13,pa(x,y,z)-.12);
  const T=tid,sample=(x,y,z,h)=>{
   const o=out(x,y,z);if(o>0){const e=H.eff?1.05*cl((yA+3.5-y)/1.5):0;if(o<e){h.o=14;h.t=T.fluid;return}if(o<e+.09){h.t=T.peri;return}h.t=o>e+.09+3*cl((1.2-x-.2*y)/2.5)?T.gas:T.surround;return}
   if(MV(x,y,z)<0&&lvo(x,y,z)<0){h.o=9;h.t=T.valve;return}
   if(AO(x,y,z)<0){if(AV(x,y,z)<0){h.o=11;h.t=T.valve;return}h.o=4;h.t=T.blood;return}
   if(PA(x,y,z)<0){h.o=5;h.t=T.blood;return}
-  if(LV(x,y,z)<0){if(pap(x,y,z)<0){h.o=8;h.t=T.myo;return}h.o=0;h.t=T.blood;return}
+  if(LV(x,y,z)<0){if(pap(x,y,z)<0){h.o=8;h.t=T.myo;return}if(chd(x,y,z)<0){h.o=9;h.t=T.valve;return}h.o=0;h.t=T.blood;return}
   if(LA(x,y,z)<0){h.o=2;h.t=T.blood;return}
   if(RV(x,y,z)<0){if(TV(x,y,z)<0){h.o=10;h.t=T.valve;return}h.o=1;h.t=T.blood;return}
   if(RA(x,y,z)<0){h.o=3;h.t=T.blood;return}
