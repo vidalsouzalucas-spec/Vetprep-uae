@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Vet 3D</title>
+<meta name="claude:search" content="Interactive 3D atlas for small-animal vets. Move an ultrasound probe over a 3D dog or heart and see the simulated image for that slice, take simulated radiographs and tap them to name what the beam crosses, and step through surgery models such as GDV and spay. Deep teal screen with coral accents. An anatomy, echocardiography, abdominal ultrasound and X-ray simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#082c3a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Vet 3D"><meta name="robots" content="noindex">
+<style>@font-face{font-family:"Hanken Grotesk";src:url(font.woff2) format("woff2");font-weight:100 900;font-display:swap}</style>
+<style>
+*{box-sizing:border-box;min-width:0}
+body{color-scheme:dark;margin:0;background:#0c3a4b;color:#f4f0e8;font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3,p,ul{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}:focus-visible{outline:3px solid #ffd7a8;outline-offset:2px}[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;padding:10px max(16px,2vw);background:#082c3a}
+h1{font-size:25px;line-height:1.1}nav{display:flex;gap:6px;flex:1;overflow-x:auto}
+nav button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:10px;background:none;font-weight:600;color:#a9cdd5}nav button[aria-pressed=true]{background:#f08a7c;color:#2b0d0a}
+main{padding:10px max(16px,2vw) 28px;max-width:1500px;margin:auto}
+.row{display:flex;gap:7px;overflow-x:auto;padding:3px 0}.row button{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:9px;background:#185467;font-size:15px}
+.row button[aria-pressed=true]{background:#f4f0e8;color:#0c3a4b;font-weight:600}.wrap{flex-wrap:wrap;overflow:visible}
+#ask{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 14px;border-radius:11px;background:#f08a7c;color:#2b0d0a;margin-top:8px}#ask b{font-size:19px;flex:1 1 220px}#ask button{min-height:44px;border:0;border-radius:9px;padding:0 14px;background:#2b0d0a;color:#fff}
+#stage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0}#stage.film{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr)}#stage.one{grid-template-columns:minmax(0,1fr)}
+.pane{position:relative;height:min(56vh,620px);min-height:320px;border-radius:14px;overflow:hidden;background:#082c3a}
+#v3 canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#im{background:#000;display:grid;place-items:center;touch-action:none}#im canvas{grid-area:1/1;cursor:crosshair}
+.tag{position:absolute;left:0;top:0;font-size:13px;font-weight:600;line-height:1;padding:5px 7px;border-radius:6px;background:#082c3ad9;white-space:nowrap;pointer-events:none}
+.corner{position:absolute;left:10px;bottom:8px;font-size:13px;color:#c4dbe0;pointer-events:none}#im .corner{color:#9fb0b4}
+#msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
+#busy{position:absolute;inset:0;display:grid;place-items:center;background:#000c;font-weight:600}
+@media(max-width:640px){#stage,#stage.film{grid-template-columns:minmax(0,1fr)}.pane{height:38vh;min-height:270px}#stage.one .pane{height:50vh}h1{font-size:22px}}
+</style>
+<header><h1>Vet 3D</h1><nav id="tabs" aria-label="Sections"></nav></header>
+<main>
+<div class="row" id="views" aria-label="Views"></div>
+<div id="ask" hidden><b id="q"></b><span id="score"></span><button id="skip">Skip</button><button id="endq">Finish</button></div>
+<div id="stage"><div class="pane" id="v3"><div id="msg">Loading the 3D model…</div><div id="tags"></div><div class="corner" id="c3">Drag to rotate, pinch to zoom</div></div>
+<div class="pane" id="im"><canvas id="pic"></canvas><canvas id="over"></canvas><div class="corner" id="ci"></div><div id="busy" hidden>Taking the X-ray…</div></div></div>
+<style>
+#low{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 32px}
+#sl label{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.6em;gap:10px;align-items:center;min-height:44px}#sl input{width:100%;height:44px;accent-color:#f08a7c}#sl output{font-size:14px;color:#a9cdd5;text-align:right}
+#play{min-height:48px;border:0;border-radius:10px;background:#f08a7c;color:#2b0d0a;font-weight:700;padding:0 20px;min-width:104px}
+#run{display:flex;gap:14px;align-items:center}#run input{flex:1;height:44px;accent-color:#f08a7c}
+.cap{font-size:14px;color:#a9cdd5}
+dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 0}dt{font-size:13px;color:#a9cdd5}dd{margin:0;font-weight:700;font-size:18px;line-height:1.25}
+#info h2{font-size:22px;line-height:1.15}#info p{margin-top:8px;max-width:66ch}#info ul{margin:8px 0 0;padding-left:1.15em}#info .k{color:#ffc9a3}#info b{font-weight:700}
+footer{color:#a9cdd5;font-size:14px;margin-top:26px;max-width:80ch}
+@media(max-width:760px){#low{grid-template-columns:minmax(0,1fr)}#sl label{grid-template-columns:7.4em minmax(0,1fr) 3.9em}}
+</style>
+<div id="low"><div><p class="cap" id="sc">Condition</p><div class="row wrap" id="states"></div><div class="row wrap" id="tog" style="margin:6px 0"></div>
+<div id="run"><button id="play">Play</button><input id="t" type="range" min="0" max="1" step="0.005" value="0" aria-label="Progress"></div>
+<div id="sl"></div>
+<dl id="dl"></dl></div>
+<div id="info" aria-live="polite"></div></div>
+<footer>Simplified teaching model of a dog of about 15 kg. Ultrasound and X-ray images are simulated from the 3D shapes, not real scans. Sizes and positions vary with breed, body condition and recumbency. Use it to learn what to look for, not to diagnose or to plan an operation.</footer>
+</main>
+<script src="three.min.js"></script>
+<script src="core.js"></script><script src="heart.js"></script><script src="dog.js"></script><script src="surgery.js"></script><script src="app.js"></script>
+<script>if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").then(()=>navigator.serviceWorker.ready).then(r=>r.active.postMessage("fill")).catch(()=>{})</script>
+</body></html>
